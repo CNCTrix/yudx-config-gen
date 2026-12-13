@@ -859,7 +859,7 @@ function renderMachine() {
         ['yudx', 'Yes — the YUDX hotend changer'],
       ], state.changer, changerOn()
         ? `The package CNCTrix/yudx-klipper writes the carriage board, the hotends, the probe and the docks. ${dockCapacityText()}`
-        : 'Choose the YUDX changer when the carriage, the docks and the hotends come from the YUDX package. The count depends on the bed size: 280 mm of X travel holds eight.')}
+        : 'Choose the YUDX changer when the carriage, the docks and the hotends come from the YUDX package. Its eight hotends need 280 mm of X travel.')}
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
       <h3>X, Y and Z motors</h3>
