@@ -37,9 +37,10 @@ plus an optional separate file of essential start macros. You do not need to und
 - 250/300/350 mm bed presets or any custom size
 - Eighteen mainboards, twenty-four toolhead electronics boards, 46 mechanical toolhead designs
 - Eight probe types, including BLTouch, Beacon, Cartographer, no-probe and stall homing
-- A 101-machine catalog in `data/machines.json` (90 cartesian, 11 corexy) with boards
-  and pin maps, imported from the catalog repository; it is data today, not yet a
-  generation path
+- A 5-machine catalog in `data/machines.json` (Voron 2.4 350, Voron Trident 350,
+  Sovol SV08 and two Two Trees Sapphire Plus) with boards and pin maps, imported
+  from the catalog repository. Only machines a changer can fit are imported: a
+  CoreXY gantry with 2, 3 or 4 Z motors. It is data today, not yet a generation path
 - Full details are in the sections below and in [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
 
 ## Using it from a phone vs a computer
@@ -602,7 +603,7 @@ data/
   motion_motors.json     X/Y/Z stepper motors and their rated currents
   motor_vendors.json     motor manufacturers and their NEMA lineups (reference)
   probes.json            probe/sensor definitions
-  machines.json          101 prebuilt machines (imported catalog, not yet used)
+  machines.json          5 prebuilt machines a changer fits (imported, not yet used)
   can_adapters.json      USB-to-CAN adapters
   thermistors.json       bed and hotend thermistors
   mains.json             wall supplies
