@@ -19,12 +19,7 @@ Choose **Yes** when the carriage, the hotends, the probe and the docks come from
 
 The changer holds eight hotends, the count it is sold with, and the package ships all eight tool files. Eight docks at 40 mm pitch span `(8 - 1) * 40 = 280` mm of X travel, so every machine in the catalog has at least 280 mm. A wider frame does not add a ninth dock: the design is eight. The form says whether the chosen size fits the row, and a build area below 280 mm gets a warning.
 
-The parts come two ways. Neither one changes these settings:
-
-- **All-inclusive kit.** The YUDX kit sold on AliExpress: <https://a.aliexpress.com/_mOCdVkR>
-- **Self-build.** The YUDX bill of materials and mechanical files: <https://github.com/dumplinglab/YUDX-tool-changer>
-
-This generator writes neither list. It writes the machine side; the changer files come from `CNCTrix/yudx-klipper`.
+The parts come two ways, and neither one changes these settings: one ready-to-assemble, all-inclusive kit, or a self-build from the upstream bill of materials. Both are listed in step 1 of [`CNCTrix/yudx-klipper`'s tester page](https://github.com/CNCTrix/yudx-klipper/blob/main/docs/testers.md). This generator writes the machine side only; the changer files come from that package.
 
 ### Prebuilt printers
 

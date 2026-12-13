@@ -50,14 +50,12 @@ plus an optional separate file of essential start macros. You do not need to und
 
 ## Where the changer comes from
 
-The changer holds eight hotends. Two ways to get the hardware, and both use the
-same config:
-
-- **All-inclusive kit** — the YUDX kit sold on AliExpress: <https://a.aliexpress.com/_mOCdVkR>
-- **Self-build** — the YUDX bill of materials and mechanical files: <https://github.com/dumplinglab/YUDX-tool-changer>
-
-No prices are listed here: they vary by seller and region. The changer files the
-config includes come from [`CNCTrix/yudx-klipper`](https://github.com/CNCTrix/yudx-klipper).
+The changer holds eight hotends. The parts come as one ready-to-assemble,
+all-inclusive kit, or as a self-build from the upstream bill of materials. The
+package that owns the changer hardware lists both, in step 1 of
+[its tester page](https://github.com/CNCTrix/yudx-klipper/blob/main/docs/testers.md);
+this generator writes only the machine side, and its config includes that
+package's `toolchanger/` folder.
 
 ## Using it from a phone vs a computer
 

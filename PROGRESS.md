@@ -25,8 +25,8 @@ custom builds. New `--machine ID` starts a bundle from one record. The run and
 the manifest report 8 hotends at 40 mm pitch and the 280 mm row, and a narrower
 build area now warns instead of passing silently. The form has a
 prebuilt-printer question and a Hotends row in the review. `FIELD_GUIDE.md`,
-`chat-knowledge.json` and `README.md` name both parts paths: the AliExpress kit
-and `dumplinglab/YUDX-tool-changer`. 457 Python tests OK, 8 skipped; the 46 form
+`chat-knowledge.json` and `README.md` send the reader to step 1 of the yudx-klipper tester page for
+both parts paths: the all-inclusive kit and the upstream BOM. 457 Python tests OK, 8 skipped; the 46 form
 tests pass on desktop Chromium, including the new prebuilt-printer test.
 - 2026-12-13: the guided form asks about the toolchanger (user: keep the custom
 build path of the original questionnaire for people who build their own). Step 1

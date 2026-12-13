@@ -750,7 +750,7 @@
       "bom",
       "eight"
     ],
-    "answer": "The changer holds eight hotends, the count it is sold with, and the package CNCTrix/yudx-klipper ships eight tool files. Eight docks sit 40 mm apart, so the row needs (8 - 1) * 40 = 280 mm of X travel. The form says whether the size you enter fits the row, and a build area below 280 mm gets a warning; a wider frame does not add a ninth hotend. The parts come two ways. The all-inclusive YUDX kit is sold on AliExpress, or you can self-build from the bill of materials in dumplinglab/YUDX-tool-changer. This generator writes the machine side, not either list.",
+    "answer": "The changer holds eight hotends, the count it is sold with, and the package CNCTrix/yudx-klipper ships eight tool files. Eight docks sit 40 mm apart, so the row needs (8 - 1) * 40 = 280 mm of X travel. The form says whether the size you enter fits the row, and a build area below 280 mm gets a warning; a wider frame does not add a ninth hotend. The parts come two ways: one ready-to-assemble, all-inclusive kit, or a self-build from the upstream bill of materials. Step 1 of the CNCTrix/yudx-klipper tester page lists both. This generator writes the machine side, not either list.",
     "link": "https://github.com/CNCTrix/yudx-config-gen/blob/main/docs/FIELD_GUIDE.md#the-eight-hotends"
   }
 ]
