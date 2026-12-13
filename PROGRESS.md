@@ -146,10 +146,9 @@ a single-Z kept record.
   each of the three questions and swaps it when the answer changes. README and
   FIELD_GUIDE link the page.
 
-- 2026-12-13: the repos went public for an hour and came back PRIVATE (user preference).
-  Pages worked while public (https://cnctrix.github.io/yudx-config-gen/, status `built`) and
-  quotes the four ways; a private repo on this plan has no Pages and no free Actions minutes.
-  The account payment failure is the CI block. Local checks stand: 473 tests, form spec.
+- 2026-12-13: all eight CNCTrix repos are PUBLIC until this work is complete (user decision,
+  to restore later). Pages is enabled again from `main` / `docs`, so every hardware answer has a
+  live site; Actions runs on free public minutes. Local checks stand: 473 tests, form spec.
 
 ## Not verified
 
