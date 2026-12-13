@@ -30,9 +30,9 @@ exact next step. No hardware has been tested here; never say it has.
   drops the recorded single-toolhead values when the manifest carries the
   changer, which fixes the rebuild that the new refusal had broken. New
   `docs/CUSTOM_BUILD.md`; `README.md` and `FIELD_GUIDE.md` rewritten around the
-  two routes. 462 Python tests OK (8 skipped); 43 desktop Chromium form tests
-  pass. `--changer none` stays for the ancestor's engine tests, hidden from
-  `--help` and from every page.
+  two routes. 467 Python tests OK (8 skipped); 43 desktop Chromium form tests
+  pass; all three workflows green on `4674859`. `--changer none` stays for the
+  ancestor's engine tests, hidden from `--help` and from every page.
 
 - 2026-12-13: cross-check with `yudx-klipper` (user: make the two behave together).
 `tests/test_yudx_contract.py` now reads the real `../yudx-klipper/toolchanger/*.cfg`
