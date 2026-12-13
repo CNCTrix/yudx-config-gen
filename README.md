@@ -409,6 +409,25 @@ Three wiring paths are supported, chosen by whether `--toolhead` names a board:
 
 CAN carries data only and USB carries data and logic power only: both still need a power feed for the heater, fans and motors. With a toolhead board the mainboard supplies only X, Y and the Z drivers, so a five-driver board runs the moving-bed printer and a four-driver board runs it when the bed uses two Z motors (`--z-motors 2`, or the choice in step 1 of the web form). The two motors sit centre-left and centre-right, so `Z_TILT_ADJUST` corrects left/right tilt only, the bed is still levelled with a full `BED_MESH_CALIBRATE` mesh, and front/back tramming is mechanical. The choice is recorded as `wiring` in `manifest.json` (`direct`, `can` or `usb`).
 
+### The YUDX changer
+
+`--changer yudx` leaves out the single-toolhead parts and writes the changer's
+own hardware:
+
+- `--heater-board hydra|micro4`: one Pulsar3D Hydra, or four Mellow Fly Micro 4
+  with two hotends each. This writes the rear board MCUs and the heater,
+  thermistor and dock-fan pins of every tool.
+- `--carriage tool-lite|direct`: the Mellow Fly Tool-Lite CAN, or the same seven
+  wires on the mainboard with no carriage board.
+- `--tools 1..8`: fewer tools write fewer heater, dock-fan and check sections.
+- The Omron D2F-01 nozzle probe, written as `pin: ^toolhead:io22` with a pull-up
+  and no inversion, because it is normally closed.
+
+Dock positions, nozzle offsets, dock LEDs and the macro files are not written by
+this layer yet. The pins come from `data/changer.json`, copied from
+[`CNCTrix/yudx-klipper`](https://github.com/CNCTrix/yudx-klipper); none of them
+was measured on a machine here.
+
 ### Printer types, gantry family and XY drive
 
 Step 1 has one dropdown covering every combination: flying gantry with AB motors

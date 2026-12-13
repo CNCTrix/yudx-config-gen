@@ -6,6 +6,7 @@ from copy import deepcopy
 from datetime import date
 from typing import Any
 
+from .changer import render_changer
 from .model import (
     Selection,
     class_h_allowance_c,
@@ -564,6 +565,9 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         ["x", "y"] + [f"z{i}" for i in range(sel.z_motors)] + ["e"]
     )
     for name in stepper_names:
+        if name == "e" and sel.changer:
+            # The changer writes [extruder] and [extruder1]..[extruderN] itself.
+            continue
         if name == "e":
             out.extend([
                 "[extruder]",
@@ -613,7 +617,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
                 _awd_driver_section(stepper, role_name, pins[role_name], effective_driver)
             )
     for name in stepper_names:
-        if name == "e" and th:
+        if name == "e" and (th or sel.changer):
             continue
         out.append(
             _driver_section(
@@ -622,7 +626,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
                 diag_pin=sel.xy_diag_x if name == "x" else sel.xy_diag_y,
             )
         )
-    if th:
+    if th and not sel.changer:
         out.append(
             _toolhead_driver_section(
                 sel.toolhead_driver, tp["extruder"], mcu, extruder_current
@@ -699,6 +703,13 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "# Calibrate with CARTOGRAPHER_CALIBRATE.",
             "",
         ])
+    if sel.changer:
+        # The Omron nozzle probe comes with the changer, so none of the
+        # single-toolhead probe choices apply.
+        pass
+    elif probe_id in ("bltouch", "beacon", "cartographer"):
+        # Each of those wrote its own section just above.
+        pass
     elif no_probe:
         out.append("# No Z probe is fitted: [stepper_z] uses the mainboard Z endstop.")
         if probe_id == "sensorless":
@@ -713,7 +724,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
                 "# X/Y home on their endstops; choose sensorless XY homing to use TMC stall guard."
             )
         out.append("")
-    else:
+    elif not sel.changer:
         out.extend([
             "[probe]",
             f"pin: {probe_pin}",
@@ -734,7 +745,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         _prefix_pin(tp.get("hotend_fan_pin"), mcu)
         if th and tp.get("hotend_fan_pin") else pins.get("hotend_fan_pin")
     )
-    if fan_pin:
+    if fan_pin and not sel.changer:
         out.extend(["[fan]", f"pin: {fan_pin}", "kick_start_time: 0.5", ""])
         if fans_cfg.get("count", 1) >= 2:
             out.extend([
@@ -743,7 +754,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
                 "# Do not reuse the hotend fan pin.",
                 "",
             ])
-    if hotend_fan_pin:
+    if hotend_fan_pin and not sel.changer:
         out.append(
             f"# Hotend fan: {hotend_fan_cfg['name']}"
             if hotend_fan_cfg
@@ -757,6 +768,19 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "heater_temp: 50.0",
             "",
         ])
+    if sel.changer:
+        out.extend(
+            render_changer(
+                selection=sel,
+                changer=sel.changer,
+                defaults=defaults,
+                extruder_cfg=extruder_cfg,
+                hotend_cfg=hotend_cfg,
+                mainboard_pins=e_pins,
+                part_fan_pin=fan_pin,
+                hotend_fan_pin=hotend_fan_pin,
+            )
+        )
     if not th and pins.get("controller_fan_pin"):
         out.extend([
             "[heater_fan controller_fan]",

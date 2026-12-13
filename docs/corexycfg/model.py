@@ -462,6 +462,7 @@ class Selection:
     z_motor_count: int | None = None
     xy_drive: str = "ab"
     kinematics_label: str = ""
+    changer: dict[str, Any] | None = None
     geometry_overrides: dict[str, list[str]] | None = None
     defaults_overrides: dict[str, str] | None = None
 
@@ -576,6 +577,8 @@ class Catalog:
             _load("motion_motors.json")["motors"], "motion motor"
         )
         self.probes = index_by_id(_load("probes.json")["probes"], "probe")
+        # The YUDX changer hardware: rear heater boards, carriage board, probe.
+        self.changer = _load("changer.json")
         self.can_adapters = index_by_id(
             _load("can_adapters.json")["adapters"], "CAN adapter"
         )
@@ -716,6 +719,10 @@ class Catalog:
         frame_extrusion_width: str | None = None,
         frame_margin: str | None = None,
         kinematics: str | None = None,
+        changer: str | None = None,
+        heater_board: str | None = None,
+        carriage: str | None = None,
+        tools: int | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -737,6 +744,66 @@ class Catalog:
                 reason="kinematics",
                 field="printer",
                 details={"kinematics": resolved_kinematics, "allowed": list(KINEMATICS)},
+            )
+
+        changer_cfg = None
+        wanted_changer = (changer or "none").strip().lower()
+        if wanted_changer not in ("none", "yudx"):
+            raise ConfigError(
+                f"unknown changer {wanted_changer!r}; choose from none, yudx",
+                reason="changer",
+                field="changer",
+                details={"changer": wanted_changer},
+            )
+        if wanted_changer == "yudx":
+            boards = {item["id"]: item for item in self.changer["heater_boards"]}
+            carriages = {item["id"]: item for item in self.changer["carriages"]}
+            heater_id = (heater_board or "hydra").strip().lower()
+            if heater_id not in boards:
+                raise ConfigError(
+                    f"unknown heater board {heater_id!r}; choose from "
+                    f"{', '.join(boards)}",
+                    reason="heater-board",
+                    field="changer",
+                    details={"heater_board": heater_id, "allowed": list(boards)},
+                )
+            carriage_name = (carriage or "tool-lite").strip().lower()
+            if carriage_name not in carriages:
+                raise ConfigError(
+                    f"unknown carriage {carriage_name!r}; choose from "
+                    f"{', '.join(carriages)}",
+                    reason="carriage",
+                    field="changer",
+                    details={"carriage": carriage_name, "allowed": list(carriages)},
+                )
+            count = 8 if tools is None else int(tools)
+            if not 1 <= count <= 8:
+                raise ConfigError(
+                    f"--tools must be 1 to 8; got {count}",
+                    reason="tools",
+                    field="changer",
+                    details={"tools": count},
+                )
+            if toolhead_id:
+                raise ConfigError(
+                    "the changer brings its own carriage board, so choose it with "
+                    "--carriage tool-lite (or direct), not --toolhead",
+                    reason="changer-carriage",
+                    field="changer",
+                )
+            changer_cfg = {
+                "id": "yudx",
+                "heater_board": boards[heater_id],
+                "carriage": carriages[carriage_name],
+                "tools": count,
+                "probe": self.changer["probe"],
+            }
+        elif heater_board or carriage or tools:
+            raise ConfigError(
+                "--heater-board, --carriage and --tools describe the changer, so "
+                "they need --changer yudx",
+                reason="changer-missing",
+                field="changer",
             )
 
         drive_options = [entry["id"] for entry in printer.get("xy_drives", [{"id": "ab"}])]
@@ -1790,6 +1857,7 @@ class Catalog:
             z_motor_count=requested_z,
             xy_drive=resolved_drive,
             kinematics_label=resolved_kinematics,
+            changer=changer_cfg,
             board=board,
             variant=variant,
             firmware=firmware,

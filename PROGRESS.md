@@ -25,7 +25,16 @@ exact next step. No hardware has been tested here; never say it has.
   says `kinematics: corexy` with a comment, and `manifest.json` records the
   family. Four XY motors stay `generic_cartesian`. `tests/test_kinematics.py`
   holds 6 tests.
-- `python -m unittest discover -s tests -t tests` runs 436 tests, OK, 8 skipped.
+- 2026-12-13: the changer hardware layer, first step. `--changer yudx` with
+  `--heater-board hydra|micro4`, `--carriage tool-lite|direct` and `--tools 1..8`.
+  It writes the rear board MCUs, `[extruder]` and `[extruder1]`..`[extruder7]`
+  with their heater and thermistor pins, a dock fan and a heater check per tool,
+  the Hydra controller fan, the Omron probe as `^toolhead:io22`, and the part
+  and hotend fans on the carriage. The single-toolhead extruder, probe, fan and
+  hotend fan are left out when the changer is on. Pin maps live in
+  `data/changer.json`, copied from `CNCTrix/yudx-klipper`; `tests/test_changer.py`
+  holds 12 tests.
+- `python -m unittest discover -s tests -t tests` runs 448 tests, OK, 8 skipped.
   `python generate.py --list` prints the two printers and the board catalog.
 
 ## Not verified
@@ -67,11 +76,10 @@ exact next step. No hardware has been tested here; never say it has.
 
 ## Exact next step
 
-The changer layer, in this order: the heater board (Pulsar3D Hydra, or four
-Mellow Fly Micro 4 with two hotends each), the carriage (Mellow Fly Tool-Lite CAN
-or direct wiring), the Omron D2F-01 probe, the dock row with its fit check, and
-the tool count. The single-toolhead choices come out as each one goes in.
+The dock row: dock mount, T0 dock centre, pitch, height, the fit check against
+the build area, and the `_TOOLHEAD_CFG` values the changer macros read. Then the
+macro files themselves, pinned to a `CNCTrix/yudx-klipper` version.
 
-Not done: no docks, no changer files, no adapter, no Monolith catalog entry. The
-README still describes the source repository's single-toolhead generator below
-its opening note.
+Not done: no dock row, no dock LEDs, no macro files, no adapter, no Monolith
+catalog entry. The README still describes the source repository's single-toolhead
+generator below its opening note.

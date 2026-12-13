@@ -1,0 +1,237 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer"
+    },
+    "description": {
+      "type": "string"
+    },
+    "probe": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "wiring": {
+          "type": "string"
+        },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "speed": {
+              "type": "string"
+            },
+            "samples": {
+              "type": "string"
+            },
+            "samples_result": {
+              "type": "string"
+            },
+            "sample_retract_dist": {
+              "type": "string"
+            },
+            "samples_tolerance": {
+              "type": "string"
+            },
+            "samples_tolerance_retries": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sample_retract_dist",
+            "samples",
+            "samples_result",
+            "samples_tolerance",
+            "samples_tolerance_retries",
+            "speed"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "settings",
+        "source",
+        "wiring"
+      ],
+      "additionalProperties": false
+    },
+    "heater_boards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mcu": {
+            "type": "string"
+          },
+          "boards": {
+            "type": "integer"
+          },
+          "hotends_per_board": {
+            "type": "integer"
+          },
+          "heaters": {
+            "type": "integer"
+          },
+          "controller_fan": {
+            "type": "object",
+            "properties": {
+              "section": {
+                "type": "string"
+              },
+              "pin": {
+                "type": "string"
+              },
+              "heater": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "heater",
+              "pin",
+              "section"
+            ],
+            "additionalProperties": false
+          },
+          "pins": {
+            "type": "object",
+            "properties": {
+              "heater": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "thermistor": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "dock_fan": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "dock_fan",
+              "heater",
+              "thermistor"
+            ],
+            "additionalProperties": false
+          },
+          "source": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "mcu_prefix": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "boards",
+          "heaters",
+          "hotends_per_board",
+          "id",
+          "name",
+          "notes",
+          "pins",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "carriages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mcu": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bus": {
+            "type": "string"
+          },
+          "pins": {
+            "type": "object",
+            "properties": {
+              "E_STEP_PIN": {
+                "type": "string"
+              },
+              "E_DIR_PIN": {
+                "type": "string"
+              },
+              "E_ENABLE_PIN": {
+                "type": "string"
+              },
+              "E_UART_PIN": {
+                "type": "string"
+              },
+              "PART_FAN_PIN": {
+                "type": "string"
+              },
+              "HOTEND_FAN_PIN": {
+                "type": "string"
+              },
+              "PROBE_PIN": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "source": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bus",
+          "id",
+          "mcu",
+          "name",
+          "notes",
+          "pins",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "carriages",
+    "description",
+    "heater_boards",
+    "probe",
+    "schema_version"
+  ],
+  "additionalProperties": false
+}
