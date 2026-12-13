@@ -15,6 +15,20 @@ exact next step. No hardware has been tested here; never say it has.
 
 ## Done in this clone
 
+- 2026-12-13: the join now starts in real Klipper (user: WSL2 is on this PC).
+  I generated an Octopus V1.1 changer bundle, copied the package's
+  `Virtual Testing/generated/*.cfg` into its `toolchanger/`, and ran Klipper's
+  `scripts/test_klippy.py` with three dictionaries: `mcu` F446, `Hydra` F446,
+  `toolhead` RP2040. It stopped first on
+  `Existing command 'PAUSE' not found in gcode_macro rename`: the bundle had no
+  `[pause_resume]`, and `07_recovery.cfg` renames PAUSE, RESUME, CLEAR_PAUSE
+  and CANCEL_PRINT. The generator now writes `[pause_resume]`,
+  `[virtual_sdcard]`, `[display_status]` and `[respond]` with the changer, and
+  `HOST_SETUP.md` says not to add `mainsail.cfg` beside them, because that file
+  defines the same sections. After that all three MCUs configured, the config
+  check passed, and SET_DOCK_ROW, TEST_DOCK, CHANGE_TOOL to tool 1 and back,
+  and HEAT_STATUS ran. Test-only lines in the copy: `serial: /dev/null`, PID
+  values, `[force_move]`. 468 tests OK.
 - 2026-12-13: the changer is the only toolhead path, and a custom build has its
   own route (user: keep what it shares with `corexy-klipper-config-gen`, drop
   the toolheads and probes the package cannot use, and do not fix on one

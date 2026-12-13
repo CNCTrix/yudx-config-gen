@@ -919,6 +919,23 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     ])
     if sel.changer:
         changer = sel.changer
+        # The package renames PAUSE, RESUME, CLEAR_PAUSE and CANCEL_PRINT, so the
+        # modules that register those commands have to exist first. Mainsail's
+        # optional mainsail.cfg defines the same sections; do not include both.
+        out.extend([
+            "",
+            "# Pause, resume and cancel come from this module, and the changer package",
+            "# renames them. Do not also include a front-end file that defines",
+            "# [pause_resume] (mainsail.cfg does), or Klipper sees the section twice.",
+            "[pause_resume]",
+            "",
+            "[virtual_sdcard]",
+            "path: ~/printer_data/gcodes",
+            "",
+            "[display_status]",
+            "",
+            "[respond]",
+        ])
         out.extend([
             "",
             "# The changer package: rear heater boards, the carriage board, the eight",

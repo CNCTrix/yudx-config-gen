@@ -18,15 +18,17 @@ its own board's MCU, on both x86_64 and arm64.
    Python 3.10 or newer is required for the generator; Klipper itself needs the
    host packages listed in its own install guide.
    KIAUH is a convenient helper but is not required.
-2. Install a web interface:
-   - [Mainsail](https://docs.mainsail.xyz/) — uncomment `[include mainsail.cfg]` in the generated `essential_macros.cfg`
-   - [Fluidd](https://docs.fluidd.xyz/) — uncomment `[include fluidd.cfg]`
+2. Install a web interface: [Mainsail](https://docs.mainsail.xyz/) or
+   [Fluidd](https://docs.fluidd.xyz/). Do not add `mainsail.cfg` or
+   `fluidd.cfg`: the bundle already defines `[pause_resume]`,
+   `[virtual_sdcard]`, `[display_status]` and `[respond]`, and a second copy of
+   one of those sections stops Klipper at start.
    Use Klipper v0.14.0 or newer: AWD needs `generic_cartesian` and the Mellow
    LIS3DH boards need `[lis3dh]`, both first shipped in that release.
 3. Put the generated files in `~/printer_data/config/` (or wherever your Klipper
    installation expects `printer.cfg`):
-   - `printer.cfg`
-   - `essential_macros.cfg` (the start macros and bed mesh; `printer.cfg` includes it)
+   - `printer.cfg` (the machine side, with `[include toolchanger/*.cfg]`)
+   - the `toolchanger/` folder of `CNCTrix/yudx-klipper`, next to it
    - `FIRMWARE.md` (reference only)
    - `VERIFY.md` (reference only)
    - `WIRING_AND_BOM.md` (reference only; read it before connecting heaters or the toolhead)

@@ -180,6 +180,15 @@ class ChangerTests(unittest.TestCase):
         self.assertIn("YUDX package", section)
         self.assertNotIn("Traditional wiring", section)
 
+    def test_the_bundle_provides_the_pause_commands_the_package_renames(self):
+        config = render_printer_cfg(self.resolve(changer="yudx"), "2026-12-13")
+        # 07_recovery.cfg renames PAUSE, RESUME, CLEAR_PAUSE and CANCEL_PRINT;
+        # [pause_resume] is what registers them. Klipper stops at start when one
+        # of the renames has no command to rename.
+        for section in ("[pause_resume]", "[virtual_sdcard]", "[display_status]",
+                        "[respond]"):
+            self.assertIn(section, config)
+
     def test_a_changer_bundle_rebuilds_from_its_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             first = Path(tmp) / "one"
