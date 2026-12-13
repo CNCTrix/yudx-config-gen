@@ -366,6 +366,7 @@ const state = {
   bed_power: 'dc', bed_watts: '', hotend_watts: '', psu_voltage: '24', mains: 'na_120_60',
   enclosed: 'no', chamber_temp: '60', xy_motor_mount: 'chamber',
   bed_thermistor: '', xy_pulley: '', filament: '1.75',
+  heater_board: 'hydra', carriage: 'tool-lite', can_source: 'mainboard',
   starters: 'yes', output_name: 'configuration', bed_soak: '', advanced: false,
 };
 
@@ -505,6 +506,9 @@ function optionExists(options, id) {
 function sanitizeState() {
   const pick = (options, id, fallback) => (optionExists(options, id) ? id : fallback);
   state.printer = printerChoice(state.printer).id;
+  state.heater_board = pick(data.heaterBoards || [], state.heater_board, 'hydra');
+  state.carriage = pick(data.carriages || [], state.carriage, 'tool-lite');
+  state.can_source = pick(data.canSources || [], state.can_source, 'mainboard');
   if (!machineRecord(state.machine)) state.machine = 'custom';
   if (state.bed !== '' && !/^\d+(\.\d+)?$/.test(state.bed)) state.bed = '300';
   state.board = pick(data.boards, state.board, data.boards[0].id);
@@ -654,6 +658,9 @@ async function boot() {
     data = {
       printers: rawData.printers.printers,
       changer: rawData.changer.changers,
+      heaterBoards: rawData.changer.heater_boards || [],
+      carriages: rawData.changer.carriages || [],
+      canSources: rawData.changer.can_sources || [],
       machines: rawData.machines.machines,
       motionMotors: rawData.motionMotors.motors,
       boards: rawData.boards.boards,
@@ -855,6 +862,11 @@ function renderMachine() {
       ${select('printer', 'Which frame does it have?', familyOptions, state.printer)}
       <p class="hint">Flying gantry: the gantry moves up and down while the bed stays fixed (four Z motors, QGL). Fixed gantry, moving bed: the bed rises and falls (two, three or four Z motors, Z tilt). AWD uses four XY motors on either frame.</p>
       <p class="hint">The YUDX package writes the carriage board, the eight hotends, the probe and the docks, so this form asks only about the machine. ${dockCapacityText()}</p>
+      <h3>Changer hardware</h3>
+      <p class="hint">The package lists four ways to heat the eight hotends and two carriage choices. Pick the one you are building: the files in this bundle are the same, and the choice goes into printer.cfg and the manifest so you know which package page to follow.</p>
+      ${select('heater_board', 'What heats the eight hotends?', (data.heaterBoards || []).map((item) => [item.id, item.name]), state.heater_board, (data.heaterBoards || []).find((item) => item.id === state.heater_board)?.note || '')}
+      ${select('carriage', 'What sits on the carriage?', (data.carriages || []).map((item) => [item.id, item.name]), state.carriage, (data.carriages || []).find((item) => item.id === state.carriage)?.note || '')}
+      ${select('can_source', 'Where does the CAN bus come from?', (data.canSources || []).map((item) => [item.id, item.name]), state.can_source)}
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
       <h3>X, Y and Z motors</h3>
@@ -876,6 +888,7 @@ function renderMachine() {
       && choice.drive === 'ab' && choice.z === profile.z_motors);
     if (match) state.printer = match.id;
   });
+  ['heater_board', 'carriage', 'can_source'].forEach((key) => bind(key, key));
   bind('changer', 'changer', () => {
     if (changerOn()) {
       state.toolhead = 'none';
@@ -1245,6 +1258,9 @@ function renderReview() {
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
     ...(changerOn() ? {
       'Toolchanger': 'YUDX 8-tool changer — machine side only',
+      'Rear heater boards': ((data.heaterBoards || []).find((i) => i.id === state.heater_board) || {}).name || state.heater_board,
+      'Carriage': ((data.carriages || []).find((i) => i.id === state.carriage) || {}).name || state.carriage,
+      'CAN source': ((data.canSources || []).find((i) => i.id === state.can_source) || {}).name || state.can_source,
       'Hotends': `${DOCK_TOOLS} (${DOCK_ROW_MM} mm row`
         + `${dockFits() === false ? ', bed too narrow' : ''})`,
     } : {
@@ -1308,6 +1324,11 @@ function buildArgs() {
   const add = (flag, value) => { if (value !== '' && value !== null && value !== undefined) args.push(flag, String(value)); };
   if (machineRecord(state.machine)) args.push('--machine', state.machine);
   args.push('--changer', 'yudx');
+  if (changerOn()) {
+    args.push('--heater-board', state.heater_board);
+    args.push('--carriage', state.carriage);
+    args.push('--can-source', state.can_source);
+  }
   add('--build-x', state.build_x);
   add('--build-y', state.build_y);
   add('--build-z', state.build_z);

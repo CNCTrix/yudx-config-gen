@@ -239,6 +239,23 @@ test('the form asks no toolhead or probe question', async ({ page }) => {
   await expect(page.locator('.review')).not.toContainText('Toolhead design');
 });
 
+test('the form asks which of the four changer hardware ways you build', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await expect(page.locator('#heater_board option')).toHaveCount(4);
+  await expect(page.locator('#carriage option')).toHaveCount(2);
+  await expect(page.locator('#can_source option')).toHaveCount(4);
+  await page.locator('#heater_board').selectOption('tool-lite-x9');
+  await page.locator('#carriage').selectOption('direct');
+  await page.locator('#can_source').selectOption('bridge');
+  await page.locator('#next').click();
+  await page.locator('#next').click();
+  await page.locator('#next').click();
+  await expect(page.locator('.review')).toContainText('Nine Mellow Fly Tool-Lite CAN boards');
+  await expect(page.locator('.review')).toContainText('No board: direct umbilical');
+  await expect(page.locator('.review')).toContainText('USB-to-CAN bridge');
+});
+
 test('the form starts from my own build or a prebuilt printer', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();

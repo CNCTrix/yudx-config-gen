@@ -128,6 +128,17 @@ a single-Z kept record.
   outputs, one Hydra, four Micro 4 - and the carriage with or without a board.
   This generator chooses none of them; it writes the machine side. Docs only.
 
+- 2026-12-13: the three changer hardware variables are now asked and recorded, as
+  the user asked. `--heater-board hydra|micro4|tool-lite-x9|own`, `--carriage
+  tool-lite|direct` and `--can-source mainboard|utoc|u2c|bridge`, defaults hydra /
+  tool-lite / mainboard. The catalogs live in `data/changer.json` with a name and
+  the package page for each. Nothing this generator writes changes with the
+  answer: the choice goes into `printer.cfg` as four comment lines (rear boards,
+  the page to follow, carriage, CAN source), into `manifest.json`, and into the
+  summary print. The form asks the same three as "Changer hardware" in step 1 and
+  shows the answer in the review. Unknown ids are refused (`changer-heater_board`
+  and the same for the other two). 473 tests and 106 form tests pass.
+
 ## Not verified
 
 - Nothing has been run on hardware.

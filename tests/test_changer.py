@@ -217,3 +217,64 @@ class ChangerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ChangerChoiceTests(unittest.TestCase):
+    """The three YUDX hardware choices: recorded, validated, and in the config."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.catalog = Catalog()
+
+    def resolve(self, **kwargs):
+        return self.catalog.resolve(
+            "flying_gantry", None, "350", BOARD, None, None, changer="yudx", **kwargs
+        )
+
+    def test_the_defaults_are_the_shipped_build(self):
+        sel = self.resolve()
+        self.assertEqual(sel.changer["heater_board"]["id"], "hydra")
+        self.assertEqual(sel.changer["carriage"]["id"], "tool-lite")
+        self.assertEqual(sel.changer["can_source"]["id"], "mainboard")
+
+    def test_every_heater_board_is_recorded_with_its_page(self):
+        for choice in ("hydra", "micro4", "tool-lite-x9", "own"):
+            sel = self.resolve(heater_board=choice)
+            self.assertEqual(sel.changer["heater_board"]["id"], choice)
+            self.assertIn(
+                "CNCTrix/yudx-klipper", sel.changer["heater_board"]["page"]
+            )
+            config = render_printer_cfg(sel, "2026-12-13")
+            self.assertIn(
+                f"# Rear heater boards: {sel.changer['heater_board']['name']}",
+                config,
+            )
+
+    def test_the_carriage_and_can_source_are_written_as_comments(self):
+        config = render_printer_cfg(
+            self.resolve(carriage="direct", can_source="u2c"), "2026-12-13"
+        )
+        self.assertIn("# Carriage: No board: direct umbilical to the mainboard", config)
+        self.assertIn("# CAN source: BTT U2C (USB to CAN, no power distribution)", config)
+
+    def test_an_unknown_choice_is_refused(self):
+        with self.assertRaises(ConfigError) as caught:
+            self.resolve(heater_board="bogus")
+        self.assertEqual(caught.exception.reason, "changer-heater_board")
+
+    def test_the_manifest_carries_the_three_choices(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "bundle"
+            code = generate.main([
+                "--printer", "flying_gantry", "--bed", "350", "--board", BOARD,
+                "--heater-board", "tool-lite-x9", "--carriage", "direct",
+                "--can-source", "bridge", "--out", str(out),
+            ])
+            self.assertEqual(code, 0)
+            manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+            changer = manifest["selection"]["changer"]
+            self.assertEqual(changer["heater_board"], "tool-lite-x9")
+            self.assertEqual(changer["carriage"], "direct")
+            self.assertEqual(changer["can_source"], "bridge")
+            config = (out / "printer.cfg").read_text(encoding="utf-8")
+            self.assertIn("board-sets/mellow-tool-lite-x9", config)

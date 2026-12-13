@@ -938,6 +938,11 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         ])
         out.extend([
             "",
+            f"# Rear heater boards: {changer['heater_board']['name']}",
+            f"#   {changer['heater_board']['page']}",
+            f"# Carriage: {changer['carriage']['name']}",
+            f"# CAN source: {changer['can_source']['name']}",
+            "",
             "# The changer package: rear heater boards, the carriage board, the eight",
             "# hotends on one extruder, the dock fans, the Omron probe and the T0..T7",
             "# macros. Copy its toolchanger/ folder next to printer.cfg:",

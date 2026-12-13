@@ -313,6 +313,24 @@ def build_parser() -> argparse.ArgumentParser:
         default="yudx",
         help=argparse.SUPPRESS,
     )
+    # The YUDX hardware choices. The package owns this hardware, so the
+    # generator records the answer and names the page to follow instead of
+    # writing any of it.
+    parser.add_argument(
+        "--heater-board",
+        choices=("hydra", "micro4", "tool-lite-x9", "own"),
+        help="what heats the eight hotends: hydra (default), micro4, tool-lite-x9, own",
+    )
+    parser.add_argument(
+        "--carriage",
+        choices=("tool-lite", "direct"),
+        help="carriage wiring: tool-lite (default) or direct to the mainboard",
+    )
+    parser.add_argument(
+        "--can-source",
+        choices=("mainboard", "utoc", "u2c", "bridge"),
+        help="where the CAN bus comes from: mainboard (default), utoc, u2c, bridge",
+    )
     parser.add_argument(
         "--z-motors",
         type=int,
@@ -528,6 +546,9 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
                     "id": selection.changer["id"],
                     "include": selection.changer["include"],
                     "url": selection.changer["url"],
+                    "heater_board": selection.changer["heater_board"]["id"],
+                    "carriage": selection.changer["carriage"]["id"],
+                    "can_source": selection.changer["can_source"]["id"],
                     "dock_row": {
                         "pitch_mm": selection.changer.get("dock_pitch_mm"),
                         "tools": selection.dock_tools,
@@ -720,6 +741,9 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         z_motors=args.z_motors,
         xy_drive=args.xy_drive,
         changer=args.changer,
+        heater_board=args.heater_board,
+        carriage=args.carriage,
+        can_source=args.can_source,
         machine=args.machine,
         gantry_corners=args.gantry_corners,
         z_positions=args.z_positions,
@@ -1222,6 +1246,13 @@ def main(argv: list[str] | None = None) -> int:
             f"  hotends: {selection.dock_tools} at "
             f"{selection.changer.get('dock_pitch_mm')} mm pitch "
             f"({selection.dock_row_mm:g} mm of X travel for the row)"
+        )
+        print(
+            f"  rear heater boards: {selection.changer['heater_board']['name']}"
+        )
+        print(
+            f"  carriage: {selection.changer['carriage']['name']};"
+            f" CAN from: {selection.changer['can_source']['name']}"
         )
     print(f"  user input still required: {', '.join(report['required_input'])}")
     if args.strict:

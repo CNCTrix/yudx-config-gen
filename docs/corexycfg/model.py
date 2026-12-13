@@ -374,6 +374,20 @@ def _gear_ratio(value: Any) -> str:
     return f"{float(match.group(1)):g}:{float(match.group(2)):g}"
 
 
+def _changer_option(catalog, value, default, field):
+    """One recorded YUDX hardware choice: the id, its name and its page."""
+    options = {item["id"]: item for item in (catalog or [])}
+    chosen = (value or default or "").strip().lower()
+    if chosen not in options:
+        raise ConfigError(
+            f"unknown {field} {chosen!r}; choose from {', '.join(sorted(options))}",
+            reason=f"changer-{field}",
+            field=field,
+            details={field: chosen},
+        )
+    return dict(options[chosen])
+
+
 @dataclass(frozen=True)
 class Selection:
     printer: dict[str, Any]
@@ -725,6 +739,9 @@ class Catalog:
         frame_extrusion_width: str | None = None,
         frame_margin: str | None = None,
         changer: str | None = None,
+        heater_board: str | None = None,
+        carriage: str | None = None,
+        can_source: str | None = None,
         machine: str | None = None,
     ) -> Selection:
         bed = str(bed)
@@ -783,9 +800,21 @@ class Catalog:
                     )
             # The package writes its own hardware; this generator writes only
             # the machine side and the include line.
-            changer_cfg = {
-                item["id"]: item for item in self.changer["changers"]
-            }["yudx"]
+            changer_cfg = dict(
+                {item["id"]: item for item in self.changer["changers"]}["yudx"]
+            )
+            # The three choices the package offers. They change nothing this
+            # generator writes; they are recorded and put in printer.cfg as a
+            # comment, so the bundle says which board set it belongs with.
+            changer_cfg["heater_board"] = _changer_option(
+                self.changer.get("heater_boards"), heater_board, "hydra", "heater_board"
+            )
+            changer_cfg["carriage"] = _changer_option(
+                self.changer.get("carriages"), carriage, "tool-lite", "carriage"
+            )
+            changer_cfg["can_source"] = _changer_option(
+                self.changer.get("can_sources"), can_source, "mainboard", "can_source"
+            )
 
         drive_options = [entry["id"] for entry in printer.get("xy_drives", [{"id": "ab"}])]
         resolved_drive = (xy_drive or drive_options[0]).strip().lower()

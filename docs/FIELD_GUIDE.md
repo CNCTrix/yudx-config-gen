@@ -13,7 +13,17 @@ in the form's chat helper. For full installation steps see
 
 ### The changer
 
-There is no question here. Every bundle is for the YUDX changer, whose carriage, hotends, probe and docks come from the package ([CNCTrix/yudx-klipper](https://github.com/CNCTrix/yudx-klipper)). This generator writes the machine side and one line, `[include toolchanger/*.cfg]`. It does not ask about a toolhead board, a mechanical toolhead or a probe: the package owns them. Copy that repository's `toolchanger/` folder next to `printer.cfg`.
+Every bundle is for the YUDX changer, whose carriage, hotends, probe and docks come from the package ([CNCTrix/yudx-klipper](https://github.com/CNCTrix/yudx-klipper)). This generator writes the machine side and one line, `[include toolchanger/*.cfg]`. It does not ask about a mechanical toolhead or a probe: the package owns them. Copy that repository's `toolchanger/` folder next to `printer.cfg`.
+
+It does ask how the package's hardware is arranged, because the package lists four ways and the answer decides which of its pages you follow. The answer changes nothing in this bundle; it goes into `printer.cfg` as a comment and into `manifest.json`.
+
+| Question | Flag | Answers |
+|---|---|---|
+| What heats the eight hotends? | `--heater-board` | `hydra` (default, one board), `micro4` (four boards), `tool-lite-x9` (nine boards), `own` (your own outputs) |
+| What sits on the carriage? | `--carriage` | `tool-lite` (default) or `direct` |
+| Where does the CAN bus come from? | `--can-source` | `mainboard` (default), `utoc`, `u2c`, `bridge` |
+
+The browser form asks the same three as "Changer hardware" in step 1.
 
 ### The eight hotends
 

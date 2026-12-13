@@ -11,5 +11,67 @@
       "dock_pitch_mm": 40,
       "note": "Copy the toolchanger/ folder from that repository next to printer.cfg. It owns the rear heater boards, the carriage board, the hotends, the dock fans, the probe and the T0..T7 macros. Docks sit 40 mm apart, so N hotends span (N - 1) * 40 mm of X travel."
     }
+  ],
+  "heater_boards": [
+    {
+      "id": "hydra",
+      "name": "One Pulsar3D Hydra: 8 heaters on one board, CAN or USB",
+      "note": "One board to flash. Its eight heaters share a 5 A fuse (about 120 W), so the package staggers heat-ups.",
+      "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/wiring/README.md"
+    },
+    {
+      "id": "micro4",
+      "name": "Four Mellow Fly Micro 4 boards: two hotends each",
+      "note": "One 5 A heater fuse per board, 24 V dock fans, two dock LEDs per board. Four boards to flash.",
+      "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/board-sets/mellow-micro4-x4/README.md"
+    },
+    {
+      "id": "tool-lite-x9",
+      "name": "Nine Mellow Fly Tool-Lite CAN boards: one per hotend",
+      "note": "One heater fuse and one CAN ID per hotend, three FLY-CANBUS expanders. No addressable LED output on this board.",
+      "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/board-sets/mellow-tool-lite-x9/README.md"
+    },
+    {
+      "id": "own",
+      "name": "Your own heater outputs",
+      "note": "Any board or boards that give eight heater outputs and eight thermistor inputs. You write the [mcu] blocks and the pins.",
+      "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/mcu/README.md"
+    }
+  ],
+  "carriages": [
+    {
+      "id": "tool-lite",
+      "name": "Mellow Fly Tool-Lite CAN on the carriage",
+      "note": "The board the shipped pins are written for, on CAN through the umbilical.",
+      "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/wiring/README.md"
+    },
+    {
+      "id": "direct",
+      "name": "No board: direct umbilical to the mainboard",
+      "note": "The stock YUDX wiring. Delete [mcu toolhead] and use bare mainboard pins.",
+      "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/mcu/direct.cfg.example"
+    }
+  ],
+  "can_sources": [
+    {
+      "id": "mainboard",
+      "name": "The mainboard's own CAN port",
+      "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/mcu/README.md"
+    },
+    {
+      "id": "utoc",
+      "name": "Mellow FLY-UTOC-1 (USB to CAN, and 24 V to the toolhead)",
+      "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/wiring/README.md"
+    },
+    {
+      "id": "u2c",
+      "name": "BTT U2C (USB to CAN, no power distribution)",
+      "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/wiring/README.md"
+    },
+    {
+      "id": "bridge",
+      "name": "One board on the USB-to-CAN bridge firmware",
+      "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/board-sets/mellow-tool-lite-x9/README.md"
+    }
   ]
 }

@@ -45,11 +45,91 @@
         ],
         "additionalProperties": false
       }
+    },
+    "heater_boards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "note",
+          "page"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "carriages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "note",
+          "page"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "can_sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "page"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
+    "can_sources",
+    "carriages",
     "changers",
     "description",
+    "heater_boards",
     "schema_version"
   ],
   "additionalProperties": false

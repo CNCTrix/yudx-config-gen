@@ -59,12 +59,17 @@ right size works.
 This generator writes the machine side only. The changer hardware is
 [`CNCTrix/yudx-klipper`](https://github.com/CNCTrix/yudx-klipper):
 
-- the rear heater boards: your own heater outputs, one Pulsar3D Hydra, or four
-  Mellow Fly Micro 4 boards, two hotends each;
+- the rear heater boards: your own heater outputs, one Pulsar3D Hydra, four
+  Mellow Fly Micro 4 boards, or nine Tool-Lite CAN boards, one per hotend;
 - the carriage: a Mellow Fly Tool-Lite CAN, or the extruder wired direct with no
   board;
 - eight hotends that share one extruder motor;
 - the dock fans, the Omron D2F-01 probe and the `T0`..`T7` macros.
+
+You choose those three on the command line (`--heater-board`, `--carriage`,
+`--can-source`) or in the form's "Changer hardware" questions. The bundle does
+not change with the answer; it records it in `printer.cfg` and `manifest.json`,
+with the package page to follow.
 
 Copy that repository's `toolchanger/` folder next to `printer.cfg`. The machine
 side here matches it:
