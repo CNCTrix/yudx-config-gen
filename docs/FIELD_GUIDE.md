@@ -11,9 +11,9 @@ in the form's chat helper. For full installation steps see
 
 `flying_gantry` means the gantry moves up and down while the bed stays fixed. It has four Z motors and uses `QUAD_GANTRY_LEVEL`. `moving_bed` means the gantry stays at one height and the bed rises and falls. It has two, three or four Z motors and uses `Z_TILT_ADJUST`. Choose by how your printer is built, not by brand. AWD (four XY motors) is available on both frames. Any bed size other than the 250/300/350 presets derives the leveling geometry from your dimensions, so a non-Voron frame needs no separate profile.
 
-### Toolchanger
+### The changer
 
-Choose **Yes** when the carriage, the hotends, the probe and the docks come from the YUDX package ([CNCTrix/yudx-klipper](https://github.com/CNCTrix/yudx-klipper)). This generator then writes the machine side and one line, `[include toolchanger/*.cfg]`, and skips the toolhead board, the mechanical toolhead and the probe: the package owns them. Copy that repository's `toolchanger/` folder next to `printer.cfg`. Choose **No** to generate the single-toolhead config as before, with every toolhead question.
+There is no question here. Every bundle is for the YUDX changer, whose carriage, hotends, probe and docks come from the package ([CNCTrix/yudx-klipper](https://github.com/CNCTrix/yudx-klipper)). This generator writes the machine side and one line, `[include toolchanger/*.cfg]`. It does not ask about a toolhead board, a mechanical toolhead or a probe: the package owns them. Copy that repository's `toolchanger/` folder next to `printer.cfg`.
 
 ### The eight hotends
 
@@ -21,9 +21,11 @@ The changer holds eight hotends, the count it is sold with, and the package ship
 
 The parts come two ways, and neither one changes these settings: one ready-to-assemble, all-inclusive kit, or a self-build from the upstream bill of materials. Both are listed in step 1 of [`CNCTrix/yudx-klipper`'s tester page](https://github.com/CNCTrix/yudx-klipper/blob/main/docs/testers.md). This generator writes the machine side only; the changer files come from that package.
 
-### Prebuilt printers
+### Your own build or a prebuilt printer
 
-The question **Start from a prebuilt printer?** lists every machine in `data/machines.json`. Voron 2.4 (350 mm) and Voron Trident (350 mm) also set the frame shape and Z count, because those two designs are the templates. Every other record sets the bed size only, so choose the shape yourself. Choose **No** to design your own printer and type its size.
+The question **Which printer are you starting from?** has two kinds of answer. **My own build** asks you for the frame, the size, the motors and the mainboard, so any CoreXY frame of the right size works. See [CUSTOM_BUILD.md](CUSTOM_BUILD.md).
+
+The other answers are the records in `data/machines.json`. Voron 2.4 (350 mm) and Voron Trident (350 mm) also set the frame shape and Z count, because those two designs are the templates. Every other record sets the bed size only, so choose the shape yourself. The records are starting points, not a supported list.
 
 ### Bed size
 
@@ -63,7 +65,7 @@ DC (the default) means a 24 V bed pad switched by the mainboard's bed output. AC
 
 ### Wiring and BOM
 
-`WIRING_AND_BOM.md` is generated from the same selections as `printer.cfg` and covers the bed heater and its supporting parts (AC or DC), the 24 V PSU budget, every mainboard connection chosen (steppers, endstops, probe, heaters, thermistors, fans, lights, bed, host link) and the toolhead link: native CAN, a USB-to-CAN adapter, USB data with a separate power harness, or direct wiring back to the mainboard when no toolhead board is selected. It ends with a bill of materials (chosen parts and the supporting hardware still to buy), a before-power checklist and any pin-data warnings. Treat it as a planning document and check the pin against the board silkscreen before connecting anything.
+`WIRING_AND_BOM.md` is generated from the same selections as `printer.cfg` and covers the bed heater and its supporting parts (AC or DC), the 24 V PSU budget, the fuses and every mainboard connection it writes (steppers, endstops, bed, thermistor, host link). It ends with a bill of materials (chosen parts and the supporting hardware still to buy), a before-power checklist and any pin-data warnings. It does not describe the changer's own wiring: the package owns that hardware. Treat it as a planning document and check the pin against the board silkscreen before connecting anything.
 
 ### Build area X/Y/Z
 
@@ -109,7 +111,7 @@ Advanced mode shows the fields that apply to the selected printer: two gantry co
 
 ### Mainboard
 
-The electronics board that drives the printer's motors and heaters. Eighteen supported boards from BigTreeTech, FYSETC, Makerbase (MKS), Mellow (FLY) and LDO Motors are listed in the [README](../README.md#mainboards-and-firmware). Both printer families use eight stepper drivers; nine- and ten-driver boards are included because AWD can use their spare sockets directly, while an eight-driver board needs a toolhead board for AWD. Pin data is marked verified or derived; derived means no official template exists.
+The electronics board that drives the printer's motors and heaters. Eighteen supported boards from BigTreeTech, FYSETC, Makerbase (MKS), Mellow (FLY) and LDO Motors are listed in the [README](../README.md#mainboards-and-firmware). AWD needs four XY driver slots. Nine- and ten-driver boards have them. On an eight-driver board the second X and Y motors would take the extruder sockets, so choose AB motors there. Pin data is marked verified or derived; derived means no official template exists.
 
 ### Board variant
 
@@ -119,84 +121,19 @@ Some boards have multiple hardware versions with different pins or MCUs — for 
 
 Sets the MCU type, bootloader size and clock reference used to build Klipper firmware. Never reuse a binary built for a different board or revision. See the generated `FIRMWARE.md`.
 
-## Toolhead electronics
-
-### Toolhead board
-
-An optional second microcontroller mounted on the print head. It controls the extruder, fans, probe, LEDs and accelerometer. Twenty-four boards from BigTreeTech, FYSETC, Mellow (FLY) and LDO Motors are supported.
-
-### Connection
-
-CAN uses a two-wire bus and a UUID (`canbus_uuid`); USB uses a serial device path. Choose the mode your board is flashed for. A board that supports both still needs the matching firmware.
-
-### CAN adapter
-
-Only needed when the chosen mainboard has no native CAN bus, for example the
-Fysetc Spider. Pick a USB-to-CAN adapter (BigTreeTech U2C, Mellow FLY-UTOC 1/3,
-FYSETC UCAN, Isik's Tech PiCAN or ToqueCAN) and the bundle records it in
-`printer.cfg`, `FIRMWARE.md` and `VERIFY.md`. The adapter lives between the
-Klipper host's USB port and the CAN bus, so it never appears as a Klipper MCU
-section. Boards with native CAN are not offered an adapter.
-
-### Toolhead variant
-
-Some boards have TMC2209 or TMC2240 driver versions. The variant selects the correct driver section and pins.
-
-## Mechanical toolhead
-
-### Toolhead design
-
-The printed/mechanical print head design (Stealthburner, A4T, Dragon Burner, Xol, etc.). It sets suggested defaults for extruder, hotend, fans and LEDs, and is credited to its designer in the [README](../README.md#toolhead-design-credits).
-
-### Extruder
-
-The filament drive mechanism. Its gear ratio and rotation distance tell Klipper how much filament moves per motor step. Defaults are starting values; calibrate with `EXTRUDER_CALIBRATE`-style tests.
-
-### Hotend
-
-Sets the thermistor type, maximum temperature and nozzle diameter. Verify against the hotend you actually fitted — an incorrect `max_temp` is a fire risk.
-
-### Motor
-
-Most modern toolheads (Stealthburner/Clockwork 2, Galileo, Orbiter, LGX Lite, A4T) use a **NEMA 14 pancake motor**: a 36 mm faceplate with a short 17–20 mm body. The common LDO 36STH20 is **1.8° / 200 steps per revolution** with a 1.0 A rated current. The generator defaults to a NEMA 14 pancake (36 mm, 20 mm). A 0.9° motor uses 400 steps and is available but less common. NEMA 17 motors are listed for older or custom builds.
-
-### Fans
-
-Part-cooling configuration. A design with two fans adds a warning to wire the second fan to a free output; the hotend fan pin is never reused for part cooling.
-
-### Hotend fan
-
-The fan that cools the hotend heatsink, which is a different part from the part-cooling blowers. Designs specify a size: Stealthburner and Afterburner use 4010, Dragon Burner 3010 and A4T 2510. The selection is recorded in the bundle and labels the `[heater_fan hotend_fan]` output; choosing a fan the design does not list adds a warning to check the shroud and mounting. Leave it on the design default if your build follows the design's BOM.
-
-### RGB
-
-Neopixel count and colour order for toolhead LEDs. If the selected electronics board has no neopixel pin, the generator emits a comment telling you to add the section manually.
-
-## Probe and homing
-
-### Probe
-
-Eight sensing options: `inductive`, `klicky`, `tap`, `bltouch`, `beacon`, `cartographer`, `none` and `sensorless`. Switch probes use `[probe]`, BLTouch uses `[bltouch]`, Beacon and Cartographer are serial devices with their own sections. `none` means **no Z probe at all**: Z homes on the physical endstop and X/Y on their endstops. `sensorless` is also no Z probe, but adds TMC StallGuard X/Y homing. Both omit the probe and bed-mesh sections. See the [README](../README.md#bed-leveling-and-probing).
-
-### Probe pins and offsets
-
-Pins come from the selected board unless overridden. X/Y offsets are the probe's position relative to the nozzle; `z_offset` is the trigger height. Measure them with `PROBE_CALIBRATE`.
+## Homing
 
 ### XY homing
 
-`endstop` uses physical switches. `sensorless` uses TMC StallGuard: the driver detects a stall when the carriage hits the frame limit. Sensorless needs real DIAG pins and tuned `driver_SGTHRS`/`driver_SGT` values, plus the generated `HOME_SEQ` macro. See [Klipper's guide](https://www.klipper3d.org/TMC_Drivers.html#sensorless-homing).
+`endstop` uses physical switches. `sensorless` uses TMC StallGuard: the driver sees the stall when the carriage reaches the frame limit. Sensorless needs real DIAG pins and tuned `driver_SGTHRS`/`driver_SGT` values, plus the generated `HOME_SEQ` macro. See [Klipper's guide](https://www.klipper3d.org/TMC_Drivers.html#sensorless-homing).
 
-### Z switch position
+### Z homing
 
-By default Z homes with the selected probe through `probe:z_virtual_endstop`, and `[safe_z_home]` moves to the bed centre first. Choose `endstop` only if you have a physical Z endstop wired; selecting `none` or `sensorless` forces this automatically. A physical switch also defaults to the bed centre, so the toolhead always homes Z over the middle of the bed. Choose **Custom X/Y position** only when your switch is elsewhere, and enter the measured millimetres in the form (or pass `--z-endstop-x` and `--z-endstop-y` on the CLI). `G32` and `PRINT_START` home X/Y, move to the safe position, home Z, level (`QUAD_GANTRY_LEVEL` or `Z_TILT_ADJUST`), then run `G28 Z0`, so the final home returns to the probe, switch or bed centre.
+Z homes on the package's probe through `probe:z_virtual_endstop`. A physical Z endstop stays available with `--z-homing endstop`; `[safe_z_home]` then moves to the bed centre first, and `--z-endstop-x`/`--z-endstop-y` record a switch that sits elsewhere. `G32` homes X/Y, moves to the safe position, homes Z, levels (`QUAD_GANTRY_LEVEL` or `Z_TILT_ADJUST`) and runs `G28 Z0`, so the final home returns to the probe, the switch or the centre.
 
-### Essential Start Macros
+### Start macros
 
-`printer.cfg` includes a separate `essential_macros.cfg` when this is enabled, so the macros can be copied, edited or replaced without touching the machine configuration. It contains `PRINT_START` (heat the bed, soak, home, level, mesh, heat the hotend), `PRINT_END` (retract, park, heaters and motors off), a calculated `[bed_mesh]` and commented `[input_shaper]` values. The bed-mesh bounds come from the bed size, build limits and probe offsets, the probe count scales with the mesh, and the mesh is omitted when no Z probe is fitted. Tune everything after the basic checks pass. With it disabled the bundle has only `printer.cfg`, and slicer macros are yours to add.
-
-### Bed heat soak
-
-The number of seconds `PRINT_START` waits after the bed reaches temperature before homing and meshing, so the frame and bed settle. 120 s is the default and 0 skips it. Set it when generating with `--bed-soak` (it is part of the Essential Start Macros section in the form), edit `variable_soak` in `essential_macros.cfg` afterwards, or override it per print with `SOAK=` from the slicer.
+None are written here. The YUDX package defines `PRINT_START` and `PRINT_END`, and a second copy would collide with it. Call the package's macros from your slicer.
 
 ## Output
 
@@ -206,7 +143,7 @@ Names the output folder and downloaded artifact. Only letters, numbers, hyphens 
 
 ### Generated files
 
-`printer.cfg` is the configuration to copy into `~/printer_data/config/`. `essential_macros.cfg` holds the start macros, bed mesh and input shaper and must sit next to it, because `printer.cfg` includes it. `FIRMWARE.md`, `VERIFY.md`, `WIRING_AND_BOM.md` and `manifest.json` are references for setup, commissioning, wiring and rebuilds.
+`printer.cfg` is the configuration to copy into `~/printer_data/config/`, with the package's `toolchanger/` folder beside it. `FIRMWARE.md`, `VERIFY.md`, `WIRING_AND_BOM.md`, the optional `FRAME_FIT.md` and `manifest.json` are references for setup, commissioning, wiring and rebuilds. There is no `essential_macros.cfg`: the package supplies the macros.
 
 ### What still needs a computer
 

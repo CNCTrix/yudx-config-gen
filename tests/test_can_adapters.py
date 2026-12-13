@@ -22,7 +22,7 @@ class CanAdapterTests(unittest.TestCase):
     def select(self, board="spider", toolhead="btt_ebb36_42_can_v1_2",
                connection="can", adapter=None):
         args = build_parser().parse_args(
-            [
+            ["--changer", "none", 
                 "--printer", "flying_gantry",
                 "--bed", "300",
                 "--board", board,

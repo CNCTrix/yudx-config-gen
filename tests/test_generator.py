@@ -60,7 +60,7 @@ class GeneratorTests(unittest.TestCase):
 
     def select(self, **overrides):
         args = build_parser().parse_args(
-            [
+            ["--changer", "none", 
                 "--printer", overrides.get("printer", "flying_gantry"),
                 "--bed", str(overrides.get("bed", 300)),
                 "--board", overrides.get("board", "octopus_v1_1"),
@@ -539,7 +539,7 @@ class GeneratorTests(unittest.TestCase):
                 )
 
     def test_cli_passes_machine_and_geometry_overrides(self):
-        args = build_parser().parse_args([
+        args = build_parser().parse_args(["--changer", "none", 
             "--printer", "moving_bed", "--bed", "300",
             "--board", "octopus_v1_1",
             "--z-rotation-distance", "4", "--z-gear-ratio", "1:1",

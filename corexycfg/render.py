@@ -1072,7 +1072,13 @@ def render_firmware_md(selection: Selection) -> str:
     lines += [f"- {note}" for note in sel.board.get("notes", [])]
 
     lines += ["", "## Toolhead wiring", ""]
-    if not sel.toolhead:
+    if sel.changer:
+        lines += [
+            "The carriage board, the eight hotends, the probe and the dock fans come "
+            "from the YUDX package; this bundle does not flash them. Flash the "
+            f"mainboard in this file and follow {sel.changer['url']} for the rest.",
+        ]
+    elif not sel.toolhead:
         lines += [
             "Traditional wiring: no toolhead board. The extruder motor, hotend heater and "
             "thermistor, part-cooling and hotend fans, probe and LEDs are wired to the "
@@ -2717,7 +2723,10 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         ]
     else:
         lines += ["24 V supply ── mainboard ── X/Y/Z motors, hotend, fans"]
-    if th is None:
+    if sel.changer:
+        lines.append("CAN bus ── carriage board (from the YUDX package)")
+        lines.append("24 V supply ── dock LEDs and fans (from the YUDX package)")
+    elif th is None:
         lines.append("mainboard ── toolhead cable bundle ── extruder, hotend, fans, probe")
     elif sel.connection == "can" and adapter and not (
         (sel.board.get("can") or {}).get("native") is True
@@ -2959,7 +2968,20 @@ def render_wiring_md(selection: Selection, generated_on: str | None = None) -> s
         "strain-relieved terminal; keep the supply's earth connected.",
         "",
     ]
-    if th is None:
+    if sel.changer:
+        lines += [
+            "## 5. Toolhead wiring: the YUDX package",
+            "",
+            "The carriage board, the eight hotends, the probe and the dock fans come "
+            "from the YUDX package, not from this bundle. Its own pages give that pin "
+            "map and its wiring:",
+            "",
+            f"- {sel.changer['url']}",
+            "",
+            "This page covers the machine side only: the mainboard, the steppers, the "
+            "bed heater and the supplies.",
+        ]
+    elif th is None:
         lines += [
             "## 5. Toolhead wiring: direct to the mainboard",
             "",

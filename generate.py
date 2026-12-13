@@ -304,14 +304,14 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("ab", "awd"),
         help="XY motors: ab (two) or awd (four, generic_cartesian kinematics)",
     )
+    # The YUDX changer is the only path this generator offers. `none` stays
+    # accepted so the ancestor's single-toolhead engine tests can still reach
+    # resolve(); it is hidden from --help and from every page.
     parser.add_argument(
         "--changer",
         choices=("none", "yudx"),
-        help=(
-            "leave out the single-toolhead parts and include the YUDX changer "
-            "package, which owns the rear boards, the hotends, the dock fans and "
-            "the tool macros (default: none)"
-        ),
+        default="yudx",
+        help=argparse.SUPPRESS,
     )
     parser.add_argument(
         "--z-motors",
@@ -869,6 +869,13 @@ def selection_from_manifest(
     filament = selection.get("filament")
     frame = selection.get("frame") or {}
     probe = catalog.probes.get(selection.get("probe")) or {}
+    # The package owns the toolhead side. A bundle with the changer records
+    # those values, and sending them back would make resolve() refuse them.
+    single = (
+        (lambda value: None)
+        if (selection.get("changer") or {}).get("id")
+        else (lambda value: value)
+    )
     return catalog.resolve(
         selection.get("printer"),
         selection.get("revision"),
@@ -876,33 +883,33 @@ def selection_from_manifest(
         selection.get("board"),
         selection.get("variant"),
         selection.get("firmware"),
-        selection.get("toolhead"),
-        selection.get("toolhead_variant"),
-        selection.get("connection"),
-        selection.get("can_adapter"),
-        selection.get("toolhead_design"),
-        components.get("extruder"),
-        components.get("hotend"),
-        components.get("motor"),
-        components.get("fans"),
-        components.get("hotend_fan"),
-        components.get("rgb"),
+        single(selection.get("toolhead")),
+        single(selection.get("toolhead_variant")),
+        single(selection.get("connection")),
+        single(selection.get("can_adapter")),
+        single(selection.get("toolhead_design")),
+        single(components.get("extruder")),
+        single(components.get("hotend")),
+        single(components.get("motor")),
+        single(components.get("fans")),
+        single(components.get("hotend_fan")),
+        single(components.get("rgb")),
         build.get("x") if overridden else None,
         build.get("y") if overridden else None,
         build.get("z") if overridden else None,
         selection.get("starters", True),
-        selection.get("probe"),
-        pins.get("sensor"),
-        pins.get("control"),
-        _manifest_override(offsets.get("x"), probe.get("x_offset")),
-        _manifest_override(offsets.get("y"), probe.get("y_offset")),
+        single(selection.get("probe")),
+        single(pins.get("sensor")),
+        single(pins.get("control")),
+        single(_manifest_override(offsets.get("x"), probe.get("x_offset"))),
+        single(_manifest_override(offsets.get("y"), probe.get("y_offset"))),
         homing.get("xy") or "endstop",
         homing.get("z") or "probe",
         None if diag.get("x") in (None, "") or diag.get("x") in DIAG_PLACEHOLDERS else diag["x"],
         None if diag.get("y") in (None, "") or diag.get("y") in DIAG_PLACEHOLDERS else diag["y"],
         switch.get("x") or None,
         switch.get("y") or None,
-        selection.get("bed_soak"),
+        single(selection.get("bed_soak")),
         z_motors=selection.get("z_motors"),
         xy_drive=selection.get("xy_drive"),
         gantry_corners=gantry_corners

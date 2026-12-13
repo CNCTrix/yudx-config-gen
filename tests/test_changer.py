@@ -16,7 +16,11 @@ from pathlib import Path
 
 import generate
 from corexycfg.model import Catalog, ConfigError
-from corexycfg.render import render_printer_cfg
+from corexycfg.render import (
+    render_firmware_md,
+    render_printer_cfg,
+    render_wiring_md,
+)
 from corexycfg.validate import validate_config
 
 BOARD = "mellow_flyboard_407zg"
@@ -137,6 +141,69 @@ class ChangerTests(unittest.TestCase):
             self.assertIn("[include toolchanger/*.cfg]", config)
             # No starter file: the package brings PRINT_START and PRINT_END.
             self.assertFalse((out / "essential_macros.cfg").exists())
+
+    def test_the_cli_writes_the_changer_without_being_asked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "bundle"
+            code = generate.main(
+                [
+                    "--printer", "flying_gantry",
+                    "--bed", "350",
+                    "--board", BOARD,
+                    "--out", str(out),
+                ]
+            )
+            self.assertEqual(code, 0)
+            config = (out / "printer.cfg").read_text(encoding="utf-8")
+            self.assertIn("[include toolchanger/*.cfg]", config)
+            manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["selection"]["changer"]["id"], "yudx")
+
+    def test_a_single_toolhead_answer_is_refused(self):
+        with self.assertRaises(ConfigError) as caught:
+            self.resolve(changer="yudx", probe_id="bltouch")
+        self.assertEqual(caught.exception.reason, "changer-toolhead")
+        self.assertIn("--probe", str(caught.exception))
+
+    def test_the_wiring_page_leaves_the_toolhead_to_the_package(self):
+        text = render_wiring_md(self.resolve(changer="yudx"))
+        self.assertIn("Toolhead wiring: the YUDX package", text)
+        self.assertIn("CNCTrix/yudx-klipper", text)
+        self.assertNotIn("toolhead cable bundle", text)
+        self.assertNotIn("Toolhead wiring: direct to the mainboard", text)
+
+    def test_the_firmware_page_does_not_flash_the_package(self):
+        text = render_firmware_md(self.resolve(changer="yudx"))
+        section = text.split("## Toolhead wiring", 1)[1]
+        self.assertIn("YUDX package", section)
+        section = section.split("## Flash the mainboard", 1)[0]
+        self.assertIn("YUDX package", section)
+        self.assertNotIn("Traditional wiring", section)
+
+    def test_a_changer_bundle_rebuilds_from_its_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first = Path(tmp) / "one"
+            second = Path(tmp) / "two"
+            self.assertEqual(
+                generate.main(
+                    [
+                        "--printer", "moving_bed",
+                        "--bed", "300",
+                        "--board", "octopus_v1_1",
+                        "--out", str(first),
+                    ]
+                ),
+                0,
+            )
+            code = generate.main(
+                [
+                    "--from-manifest", str(first / "manifest.json"),
+                    "--out", str(second),
+                ]
+            )
+            self.assertEqual(code, 0)
+            config = (second / "printer.cfg").read_text(encoding="utf-8")
+            self.assertIn("[include toolchanger/*.cfg]", config)
 
 
 if __name__ == "__main__":

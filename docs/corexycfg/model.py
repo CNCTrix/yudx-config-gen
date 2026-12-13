@@ -754,6 +754,33 @@ class Catalog:
                     reason="changer-carriage",
                     field="changer",
                 )
+            # The package writes the whole toolhead side, so a single-toolhead
+            # answer here would be dropped on the floor. Name it instead.
+            for flag, value in (
+                ("--toolhead-design", toolhead_design_id),
+                ("--extruder", extruder_id),
+                ("--hotend", hotend_id),
+                ("--motor", motor_id),
+                ("--fans", fans_id),
+                ("--hotend-fan", hotend_fan_id),
+                ("--rgb", rgb_id),
+                ("--can-adapter", can_adapter_id),
+                ("--probe", probe_id),
+                ("--probe-pin", probe_pin),
+                ("--probe-control-pin", probe_control_pin),
+                ("--probe-x-offset", probe_x_offset),
+                ("--probe-y-offset", probe_y_offset),
+                ("--bed-soak", bed_soak),
+            ):
+                if value:
+                    raise ConfigError(
+                        f"{flag} does not apply: the YUDX package owns the "
+                        "carriage board, the eight hotends, the probe and the "
+                        "macros, so this generator writes the machine side only",
+                        reason="changer-toolhead",
+                        field="changer",
+                        details={"flag": flag},
+                    )
             # The package writes its own hardware; this generator writes only
             # the machine side and the include line.
             changer_cfg = {

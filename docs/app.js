@@ -308,9 +308,10 @@ function printerProfile() {
 }
 
 // The YUDX package owns the carriage board, the probe, the hotends and the
-// docks, so the toolhead questions do not apply while the changer is chosen.
+// docks, so the toolhead questions never apply: this form writes the machine
+// side for the changer and nothing else.
 function changerOn() {
-  return state.changer === 'yudx';
+  return true;
 }
 
 // The changer is an eight-hotend design, its advertised count. Eight docks sit
@@ -339,7 +340,7 @@ function dockCapacityText() {
 }
 
 const state = {
-  printer: '', machine: 'custom', changer: 'none', bed: '300', z_motors: '3',
+  printer: '', machine: 'custom', bed: '300', z_motors: '3',
   build_x: '', build_y: '', build_z: '',
   frame_outer_x: '', frame_outer_y: '', frame_inner_x: '', frame_inner_y: '',
   frame_outer_z: '', frame_inner_z: '',
@@ -511,7 +512,6 @@ function sanitizeState() {
   if (!board.variants.some((item) => item.id === state.variant)) state.variant = '';
   if (!board.firmware_options.some((item) => item.id === state.firmware)) state.firmware = '';
   reconcileDrive();
-  if (!['none', 'yudx'].includes(state.changer)) state.changer = 'none';
   if (changerOn()) {
     // The package writes the extruder, probe, fans and toolheads; Z homes on
     // the package probe's virtual endstop.
@@ -621,7 +621,7 @@ const steps = [
   { title: 'Mainboard', render: renderBoard },
   { title: 'Toolhead electronics', render: renderToolheadBoard },
   { title: 'Toolhead hardware', render: renderDesign },
-  { title: 'Probe and homing', render: renderProbe },
+  { title: 'Homing and download', render: renderProbe },
   { title: 'Review and download', render: renderReview },
 ];
 
@@ -847,19 +847,14 @@ function renderMachine() {
   $('step').innerHTML = `
     <div class="card">
       <h2>1. Your printer</h2>
-      ${select('machine', 'Start from a prebuilt printer?', [
-        ['custom', 'No — I design my own'],
+      ${select('machine', 'Which printer are you starting from?', [
+        ['custom', 'My own build — describe it in the questions below'],
         ...(data.machines || []).map((item) => [item.id,
           `${item.maker} ${item.model} — ${item.build_volume_mm.x} mm X, ${item.dock_row.tools} hotends`]),
-      ], state.machine, 'Prebuilt open-source and kit machines from data/machines.json, sized for the eight-hotend dock row. Voron 2.4 and Trident have a profile, so they also set the frame shape and Z count; the rest set the bed size and leave the shape to you. Choose No for a custom build.')}
-      ${select('printer', 'Which kind of printer do you have?', familyOptions, state.printer)}
+      ], state.machine, 'Start from a prebuilt machine in data/machines.json, or choose My own build and answer the questions below. No printer brand is required: any CoreXY frame with at least 280 mm of X travel carries the eight docks. Voron 2.4 and Trident also set the frame shape and Z count; every other record sets the bed size only.')}
+      ${select('printer', 'Which frame does it have?', familyOptions, state.printer)}
       <p class="hint">Flying gantry: the gantry moves up and down while the bed stays fixed (four Z motors, QGL). Fixed gantry, moving bed: the bed rises and falls (two, three or four Z motors, Z tilt). AWD uses four XY motors on either frame.</p>
-      ${select('changer', 'Add the YUDX toolchanger?', [
-        ['none', 'No — one toolhead'],
-        ['yudx', 'Yes — the YUDX hotend changer'],
-      ], state.changer, changerOn()
-        ? `The package CNCTrix/yudx-klipper writes the carriage board, the hotends, the probe and the docks. ${dockCapacityText()}`
-        : 'Choose the YUDX changer when the carriage, the docks and the hotends come from the YUDX package. Its eight hotends need 280 mm of X travel.')}
+      <p class="hint">The YUDX package writes the carriage board, the eight hotends, the probe and the docks, so this form asks only about the machine. ${dockCapacityText()}</p>
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
       <h3>X, Y and Z motors</h3>
@@ -1087,7 +1082,7 @@ function renderProbe() {
   if (changerOn()) {
     $('step').innerHTML = `
       <div class="card">
-        <h2>5. Probe and homing</h2>
+        <h2>3. Homing and download</h2>
         <p class="hint">The YUDX package fits the Omron D2F-01 probe on the toolhead and homes Z on <code>probe:z_virtual_endstop</code>. This generator writes that endstop and no <code>[probe]</code> section, so there is no probe to choose here.</p>
         ${select('xy_homing', 'How should X and Y home?', [['endstop', 'With endstops'], ['sensorless', 'By motor stall']], state.xy_homing)}
         ${state.advanced ? text('xy_diag_x', 'X stall pin (only for motor stall)', state.xy_diag_x) + text('xy_diag_y', 'Y stall pin (only for motor stall)', state.xy_diag_y) : ''}
@@ -1312,7 +1307,7 @@ function buildArgs() {
   ];
   const add = (flag, value) => { if (value !== '' && value !== null && value !== undefined) args.push(flag, String(value)); };
   if (machineRecord(state.machine)) args.push('--machine', state.machine);
-  if (changerOn()) args.push('--changer', 'yudx');
+  args.push('--changer', 'yudx');
   add('--build-x', state.build_x);
   add('--build-y', state.build_y);
   add('--build-z', state.build_z);

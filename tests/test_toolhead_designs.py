@@ -18,7 +18,7 @@ class ToolheadDesignTests(unittest.TestCase):
 
     def select(self, design=None, board="octopus_v1_1", toolhead="btt_ebb36_42_can_v1_2", connection="can", **overrides):
         args = build_parser().parse_args(
-            [
+            ["--changer", "none", 
                 "--printer", "flying_gantry",
                 "--bed", "300",
                 "--board", board,

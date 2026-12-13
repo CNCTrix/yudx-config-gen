@@ -34,14 +34,14 @@ class WebFormTests(unittest.TestCase):
             "printer.cfg", "essential_macros.cfg", "FIRMWARE.md", "VERIFY.md",
             "WIRING_AND_BOM.md", "FRAME_FIT.md", "manifest.json",
             "--frame-outer-x", "--toolhead-width",
-            "Machine and size", "Probe and homing",
+            "Machine and size", "Homing and download",
             "chat-knowledge.json", "helpButton", "bindHelpButtons", "data-field",
             "help-box", "custom_bed_size", "rawData", "dataFiles",
             "toolhead_designs", "toolhead_components", "advanced-mode", "activeSteps",
-            "--changer", "changerOn", "state.changer",
+            "--changer", "changerOn",
             "--machine", "state.machine", "machineRecord", "dockCapacityText",
             "DOCK_ROW_MM",
-            "./data/machines.json", "Start from a prebuilt printer",
+            "./data/machines.json", "Which printer are you starting from",
         ):
             self.assertIn(token, app)
 

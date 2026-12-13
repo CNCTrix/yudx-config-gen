@@ -191,7 +191,7 @@ class CliWiringTests(unittest.TestCase):
     def test_negative_coordinates_are_values_not_options(self):
         """Measured corners and Z positions often start below zero."""
         args = build_parser().parse_args(
-            [
+            ["--changer", "none", 
                 "--printer", "moving_bed", "--bed", "350",
                 "--board", "octopus_v1_1", "--z-motors", "2",
                 "--z-positions", "-66,190;486,190",
@@ -727,7 +727,7 @@ class SelectionSweepTests(unittest.TestCase):
     def test_cli_accepts_every_resolve_option(self):
         """Every flag in RESOLVE_FLAGS parses and reaches Catalog.resolve."""
         args = build_parser().parse_args(
-            [
+            ["--changer", "none", 
                 "--printer", "moving_bed", "--revision", "r1", "--bed", "350",
                 "--board", "octopus_v1_1", "--variant", "default",
                 "--firmware", "f446_12mhz", "--toolhead", "btt_ebb36_gen2",

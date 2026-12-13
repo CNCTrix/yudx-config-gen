@@ -30,6 +30,14 @@ async function toReview(page) {
   while (await page.locator('#next').isVisible()) await page.locator('#next').click();
 }
 
+// The changer owns the toolhead, so a saved configuration is an advanced board
+// choice and a shape: there is no toolhead board to pick any more.
+async function pickAdvancedConfiguration(page) {
+  await page.locator('#advanced-mode').check();
+  await page.locator('#next').click();
+  await page.selectOption('#board', 'spider');
+}
+
 test('the printer dropdown covers every gantry, drive and Z combination', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
@@ -137,7 +145,7 @@ test('custom machine and geometry overrides reach the generated config', async (
   await toReview(page);
   await expect(page.locator('#generate')).toBeEnabled();
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
 
   const manifest = JSON.parse(await downloadText(page, 'manifest.json'));
   expect(manifest.selection.machine).toEqual({
@@ -184,7 +192,7 @@ test('measured frame, toolhead clearance and chamber equipment produce a fit rep
   await expect(page.locator('#step')).toContainText('Frame fit');
   await expect(page.locator('#generate')).toBeEnabled();
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(7, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 120000 });
 
   const report = await downloadText(page, 'FRAME_FIT.md');
   expect(report).toContain('Frame clear opening | 440 mm | 480 mm | 460 mm');
@@ -210,34 +218,41 @@ test('measured frame, toolhead clearance and chamber equipment produce a fit rep
   });
 });
 
-test('the YUDX toolchanger skips the toolhead and probe questions', async ({ page }) => {
+test('the form asks no toolhead or probe question', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
-  await page.selectOption('#changer', 'yudx');
+  await expect(page.locator('#changer')).toHaveCount(0);
+  await expect(page.locator('#step')).toContainText('8 hotends');
   await page.locator('#next').click();
   await expect(page.locator('#progress')).toContainText('Mainboard');
   await page.locator('#next').click();
-  await expect(page.locator('#progress')).toContainText('Probe and homing');
+  // The package owns the carriage board, the hotends and the probe, so the
+  // toolhead steps are gone and the third step asks only how it homes.
+  await expect(page.locator('#progress')).toContainText('Homing and download');
+  await expect(page.locator('#toolhead')).toHaveCount(0);
+  await expect(page.locator('#design')).toHaveCount(0);
   await expect(page.locator('#probe')).toHaveCount(0);
   await expect(page.locator('#step')).toContainText('probe:z_virtual_endstop');
   await page.locator('#next').click();
   await expect(page.locator('.review')).toContainText('YUDX 8-tool changer');
+  await expect(page.locator('.review')).toContainText('8 (280 mm row');
   await expect(page.locator('.review')).not.toContainText('Toolhead design');
 });
 
-test('the form offers prebuilt printers and the eight-hotend row', async ({ page }) => {
+test('the form starts from my own build or a prebuilt printer', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
   const options = await page.locator('#machine option').allTextContents();
   expect(options.join(' ')).toContain('Voron 2.4');
-  expect(options.join(' ')).toContain('No — I design my own');
+  expect(options[0]).toContain('My own build');
+  await expect(page.locator('#machine')).toHaveValue('custom');
+  await expect(page.locator('#step')).toContainText('8 hotends');
+  await expect(page.locator('#step')).toContainText('280 mm of X travel');
   await page.selectOption('#machine', 'voron-24-350');
   // The Voron 2.4 record carries a profile: shape and Z count follow.
   await expect(page.locator('#printer')).toHaveValue('flying_gantry:ab:4');
   await expect(page.locator('#bed')).toHaveValue('350');
-  await page.selectOption('#changer', 'yudx');
-  await expect(page.locator('#step')).toContainText('8 hotends');
-  await expect(page.locator('#step')).toContainText('280 mm of X travel');
+  await expect(page.locator('#step')).toContainText('this machine has 350 mm');
 });
 
 test('the machine step no longer asks for a revision', async ({ page }) => {
@@ -253,18 +268,6 @@ test('all steps can be navigated', async ({ page }) => {
   await toReview(page);
   await expect(page.locator('#generate')).toBeVisible();
   await expect(page.locator('#progress')).toContainText('Review and download');
-});
-
-test('no-probe option defaults to a physical Z endstop', async ({ page }) => {
-  await page.goto('/index.html');
-  await expect(page.locator('#wizard')).toBeVisible();
-  await page.locator('#next').click();
-  await page.locator('#next').click();
-  await expect(page.locator('#probe')).toBeVisible();
-  await page.selectOption('#probe', 'none');
-  await page.locator('#next').click();
-  await expect(page.locator('#step')).toContainText('Probe: none');
-  await expect(page.locator('#step')).toContainText('Z homing: endstop');
 });
 
 test('a bad bed size is caught before generating', async ({ page }) => {
@@ -305,88 +308,13 @@ test('moving bed generation uses the default revision', async ({ page }) => {
   await page.selectOption('#printer', 'moving_bed:ab:3');
   await toReview(page);
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
   await expect(page.locator('#result')).toBeVisible();
 
   const manifest = JSON.parse(await downloadText(page, 'manifest.json'));
   expect(manifest.selection.printer).toBe('moving_bed');
   expect(manifest.selection.revision).toBe('original');
 });
-
-test('advanced mode offers a hotend fan for the toolhead design', async ({ page }) => {
-  await page.goto('/index.html');
-  await expect(page.locator('#wizard')).toBeVisible();
-  await page.locator('#advanced-mode').check();
-
-  for (let step = 0; step < 6 && !(await page.locator('#hotend_fan').isVisible()); step += 1) {
-    await page.locator('#next').click();
-  }
-  await expect(page.locator('#hotend_fan')).toBeVisible();
-  await page.selectOption('#design', 'stealthburner');
-  await page.selectOption('#hotend_fan', 'hotend_4010');
-  await toReview(page);
-  await expect(page.locator('#step')).toContainText('Hotend fan: hotend_4010');
-});
-
-test('a CAN toolhead on a board without CAN asks for an adapter', async ({ page }) => {
-  await page.goto('/index.html');
-  await expect(page.locator('#wizard')).toBeVisible();
-  await page.locator('#advanced-mode').check();
-  await page.locator('#next').click();
-  await page.selectOption('#board', 'spider');
-  await page.locator('#next').click();
-  await expect(page.locator('#toolhead')).toBeVisible();
-  await page.selectOption('#toolhead', 'btt_ebb36_42_can_v1_2');
-  await expect(page.locator('#can_adapter')).toBeVisible();
-  await page.selectOption('#connection', 'can');
-  await expect(page.locator('#can_adapter option[value="fysetc_ucan"]')).toHaveCount(1);
-  await page.selectOption('#can_adapter', 'fysetc_ucan');
-  await toReview(page);
-  await expect(page.locator('#step')).toContainText('CAN adapter: fysetc_ucan');
-});
-
-test('the toolhead step shows the accelerometer and its axes map', async ({ page }) => {
-  await page.goto('/index.html');
-  await expect(page.locator('#wizard')).toBeVisible();
-  await page.locator('#advanced-mode').check();
-  await page.locator('#next').click();
-  await page.selectOption('#board', 'octopus_v1_1');
-  await page.locator('#next').click();
-  await page.selectOption('#toolhead', 'fysetc_h42_combo');
-  await expect(page.locator('#step')).toContainText('Toolhead details');
-  await expect(page.locator('#step')).toContainText('Accelerometer: adxl345');
-  await expect(page.locator('#step')).toContainText('Axes map: -y,z,-x');
-  await expect(page.locator('#step')).toContainText('Firmware to build');
-  await expect(page.locator('#step')).toContainText('Bootloader: None (DFU upload); 8KiB with Katapult');
-  await expect(page.locator('#step')).toContainText('Clock: 12MHz crystal');
-  await expect(page.locator('#step')).toContainText('mounts the sensor rotated');
-  await page.selectOption('#toolhead', 'btt_ebb36_gen2');
-  await expect(page.locator('#step')).toContainText('Accelerometer: lis2dw');
-  await expect(page.locator('#step')).toContainText('Axes map: x,y,z');
-  await expect(page.locator('#step')).toContainText('default orientation');
-});
-
-test('a mainboard with native CAN is not asked for an adapter', async ({ page }) => {
-  await page.goto('/index.html');
-  await expect(page.locator('#wizard')).toBeVisible();
-  await page.locator('#advanced-mode').check();
-  await page.locator('#next').click();
-  await page.selectOption('#board', 'octopus_v1_1');
-  await page.locator('#next').click();
-  await page.selectOption('#toolhead', 'btt_ebb36_42_can_v1_2');
-  await page.selectOption('#connection', 'can');
-  await expect(page.locator('#can_adapter')).toHaveCount(0);
-});
-
-async function pickAdvancedConfiguration(page) {
-  await page.locator('#advanced-mode').check();
-  await page.locator('#next').click();
-  await page.selectOption('#board', 'spider');
-  await page.locator('#next').click();
-  await page.selectOption('#toolhead', 'btt_ebb36_42_can_v1_2');
-  await page.selectOption('#connection', 'can');
-  await page.selectOption('#can_adapter', 'fysetc_ucan');
-}
 
 test('a reload restores the selection from the URL', async ({ page }) => {
   await page.goto('/index.html');
@@ -422,7 +350,7 @@ test('a shared link restores the selection in a fresh browser', async ({ page, b
   await fresh.locator('#next').click();
   await expect(fresh.locator('#board')).toHaveValue('spider');
   await fresh.locator('#next').click();
-  await expect(fresh.locator('#can_adapter')).toHaveValue('fysetc_ucan');
+  await expect(fresh.locator('#xy_homing')).toHaveValue('endstop');
   await context.close();
 });
 
@@ -437,32 +365,6 @@ test('an unknown id in a link falls back to the default', async ({ page }) => {
   await expect(page.locator('#board')).toHaveValue('octopus_v1_1');
 });
 
-test('a CAN adapter is written to the generated printer.cfg', async ({ page }) => {
-  generationOnly();
-  test.setTimeout(180000);
-  await page.goto('/index.html');
-  await expect(page.locator('#wizard')).toBeVisible();
-  await page.locator('#advanced-mode').check();
-  await page.locator('#next').click();
-  await page.selectOption('#board', 'spider');
-  await page.locator('#next').click();
-  await expect(page.locator('#toolhead')).toBeVisible();
-  await page.selectOption('#toolhead', 'btt_ebb36_42_can_v1_2');
-  await page.selectOption('#connection', 'can');
-  await page.selectOption('#can_adapter', 'fysetc_ucan');
-  await toReview(page);
-  await expect(page.locator('#step')).toContainText('CAN adapter: fysetc_ucan');
-  await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 120000 });
-  await expect(page.locator('#result')).toBeVisible();
-
-  const printerCfg = await downloadText(page, 'printer.cfg');
-  expect(printerCfg).toContain('# CAN adapter: FYSETC UCAN (STM32F072CBT6)');
-  expect(printerCfg).toContain(
-    '# WARNING: Fysetc Spider has no native CAN bus; CAN runs through the FYSETC UCAN adapter.'
-  );
-});
-
 test('the Z motor choice in step 1 changes the generated config', async ({ page }) => {
   generationOnly();
   test.setTimeout(180000);
@@ -472,59 +374,35 @@ test('the Z motor choice in step 1 changes the generated config', async ({ page 
   await page.selectOption('#printer', 'moving_bed:ab:2');
   await page.locator('#next').click();
   await page.selectOption('#board', 'spider');
-  await page.locator('#next').click();
-  await page.selectOption('#toolhead', 'btt_ebb36_gen2');
-  await page.selectOption('#connection', 'usb');
   await toReview(page);
   await expect(page.locator('#step')).toContainText('Fixed gantry, moving bed — AB motors (2 XY drivers), 2 Z motors');
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
 
   const printerCfg = await downloadText(page, 'printer.cfg');
   expect(printerCfg).toContain('   -66,150');
   expect(printerCfg).toContain('   366,150');
   expect(printerCfg).toContain('[z_tilt]');
-  expect(printerCfg).toContain('[include essential_macros.cfg]');
+  expect(printerCfg).toContain('[include toolchanger/*.cfg]');
   expect(printerCfg).not.toContain('[stepper_z2]');
-  const macros = await downloadText(page, 'essential_macros.cfg');
-  expect(macros).toContain('[bed_mesh]');
-  expect(macros).toContain('BED_MESH_CALIBRATE');
 });
 
-test('advanced mode sets the bed heat soak in the generated config', async ({ page }) => {
+test('motor-stall homing writes HOME_SEQ before the Z home', async ({ page }) => {
   generationOnly();
   test.setTimeout(180000);
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
   await page.locator('#advanced-mode').check();
-
-  for (let step = 0; step < 6 && !(await page.locator('#bed_soak').isVisible()); step += 1) {
-    await page.locator('#next').click();
-  }
-  await expect(page.locator('#bed_soak')).toBeVisible();
-  await page.fill('#bed_soak', '45');
-  await toReview(page);
-  await expect(page.locator('#step')).toContainText('Bed soak: 45 s');
-  await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 120000 });
-
-  const macros = await downloadText(page, 'essential_macros.cfg');
-  expect(macros).toContain('variable_soak: 45');
-  expect(macros).toContain('G4 P{SOAK * 1000}');
-});
-
-test('sensorless bundle homes X/Y before the physical Z switch', async ({ page }) => {
-  generationOnly();
-  test.setTimeout(180000);
-  await page.goto('/index.html');
-  await expect(page.locator('#wizard')).toBeVisible();
   await page.locator('#next').click();
   await page.locator('#next').click();
-  await expect(page.locator('#probe')).toBeVisible();
-  await page.selectOption('#probe', 'sensorless');
+  await expect(page.locator('#xy_homing')).toBeVisible();
+  await page.selectOption('#xy_homing', 'sensorless');
+  await expect(page.locator('#xy_diag_x')).toBeVisible();
+  await page.fill('#xy_diag_x', '^PC1');
+  await page.fill('#xy_diag_y', '^PC2');
   await toReview(page);
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 120000 });
+  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 120000 });
 
   const printerCfg = await downloadText(page, 'printer.cfg');
   expect(printerCfg).toContain('\n[safe_z_home]\n');
@@ -535,39 +413,18 @@ test('sensorless bundle homes X/Y before the physical Z switch', async ({ page }
   expect(sequence.indexOf('G28 X0')).toBeLessThan(sequence.indexOf('G28 Z0'));
 });
 
-test('the physical Z switch defaults to the bed centre and offers custom X/Y', async ({ page }) => {
-  await page.goto('/index.html');
-  await expect(page.locator('#wizard')).toBeVisible();
-  await page.locator('#advanced-mode').check();
-  for (let step = 0; step < 6 && !(await page.locator('#z_endstop_position').isVisible()); step += 1) {
-    await page.locator('#next').click();
-  }
-  await expect(page.locator('#z_endstop_position')).toHaveValue('center');
-  await expect(page.locator('#z_endstop_x')).toHaveCount(0);
-  await page.selectOption('#z_endstop_position', 'custom');
-  await expect(page.locator('#z_endstop_x')).toBeVisible();
-  await expect(page.locator('#z_endstop_y')).toBeVisible();
-  await expect(page.locator('#error-z_endstop_x')).toContainText('both X and Y');
-  await expect(page.locator('#next')).toBeDisabled();
-  await page.fill('#z_endstop_x', '150');
-  await page.fill('#z_endstop_y', '150');
-  await expect(page.locator('#next')).toBeEnabled();
-});
-
-test('motion and start-macro fields have explanations', async ({ page }) => {
+test('motion fields have explanations', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
   await page.locator('#advanced-mode').check();
   for (const id of ['z_rotation_distance', 'z_gear_ratio', 'max_velocity', 'max_accel',
     'max_z_velocity', 'max_z_accel', 'square_corner_velocity']) {
-    await expect(page.locator(`label[for="${id}"] .help`)).toHaveCount(1);
+    await expect(page.locator('label[for="' + id + '"] .help')).toHaveCount(1);
   }
-  for (let step = 0; step < 6 && !(await page.locator('#starters').isVisible()); step += 1) {
-    await page.locator('#next').click();
-  }
-  await expect(page.locator('label[for="starters"] .help')).toHaveCount(1);
-  await expect(page.locator('label[for="bed_soak"] .help')).toHaveCount(1);
-  await expect(page.locator('#starters')).toHaveValue('yes');
+  // The package writes PRINT_START and PRINT_END, so there is no starter or
+  // bed-soak question left to explain.
+  await expect(page.locator('#starters')).toHaveCount(0);
+  await expect(page.locator('#bed_soak')).toHaveCount(0);
 });
 
 test('generator errors are readable and point at the field', async ({ page }) => {
@@ -640,7 +497,7 @@ test('a 48 V build writes both supplies into WIRING_AND_BOM.md', async ({ page }
   await toReview(page);
   await expect(page.locator('#step')).toContainText('24 V board + 48 V driver rail');
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 180000 });
+  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 180000 });
 
   const wiring = await downloadText(page, 'WIRING_AND_BOM.md');
   expect(wiring).toContain('## 3. Power supplies');
@@ -675,7 +532,7 @@ test('the mains supply sizes the AC bed parts', async ({ page }) => {
   await toReview(page);
   await expect(page.locator('#step')).toContainText('230 V / 50 Hz');
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 180000 });
+  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 180000 });
 
   const wiring = await downloadText(page, 'WIRING_AND_BOM.md');
   expect(wiring).toContain('Mains supply: **230 V / 50 Hz');
@@ -701,11 +558,10 @@ test('build variables reach printer.cfg and the supply margin', async ({ page })
   await expect(page.locator('#step')).toContainText('Semitec 104GT-2');
   await expect(page.locator('#step')).toContainText('16T');
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 180000 });
+  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 180000 });
 
   const cfg = await downloadText(page, 'printer.cfg');
   expect(cfg).toContain('sensor_type: ATC Semitec 104GT-2');
-  expect(cfg).toContain('filament_diameter: 2.850');
   expect(cfg).toContain('rotation_distance: 32');
   expect(cfg).toContain('chamber 60 °C');
   const wiring = await downloadText(page, 'WIRING_AND_BOM.md');
@@ -726,7 +582,7 @@ test('motors mounted outside the heated chamber skip the chamber warning', async
   await toReview(page);
   await expect(page.locator('#step')).toContainText('X/Y motors outside');
   await page.locator('#generate').click();
-  await expect(page.locator('#downloads a')).toHaveCount(6, { timeout: 180000 });
+  await expect(page.locator('#downloads a')).toHaveCount(5, { timeout: 180000 });
 
   const cfg = await downloadText(page, 'printer.cfg');
   expect(cfg).not.toContain('Enclosed:');
@@ -753,7 +609,7 @@ test('48 V is offered only when the board records HV drivers', async ({ page }) 
   await expect(page.locator('#psu_voltage')).toBeVisible();
 });
 
-test('generation produces four downloads', async ({ page }) => {
+test('generation produces five downloads', async ({ page }) => {
   generationOnly();
   test.setTimeout(180000);
   await page.goto('/index.html');
@@ -768,7 +624,7 @@ test('generation produces four downloads', async ({ page }) => {
   }, null, { timeout: 120000 });
   await expect(page.locator('#error')).toBeHidden();
   await expect(page.locator('#result')).toBeVisible();
-  await expect(page.locator('#downloads a')).toHaveCount(6);
+  await expect(page.locator('#downloads a')).toHaveCount(5);
 });
 
 test('AWD is only offered on mainboards with second X and Y drivers', async ({ page }) => {
@@ -816,25 +672,23 @@ test('the board step labels AWD the same way as the hardware page', async ({ pag
   await expect(page.locator('#step')).toContainText('AWD: not supported');
 });
 
-test('AWD on an eight-driver board waits for a toolhead board', async ({ page }) => {
+test('AWD on an eight-driver board asks for a different mainboard', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
   await page.selectOption('#printer', 'flying_gantry:awd:4');
   await page.locator('#next').click();
-  await page.locator('#next').click();
-  await expect(page.locator('#toolhead')).toBeVisible();
-  await expect(page.locator('#step')).toContainText('Choose a toolhead board in step 3');
-
+  await page.selectOption('#board', 'octopus_v1_1');
+  await expect(page.locator('#step')).toContainText('AWD: toolhead board required');
   await toReview(page);
   await expect(page.locator('#generate')).toBeDisabled();
-  await expect(page.locator('#awd-requirement')).toContainText('Choose a toolhead board');
+  await expect(page.locator('#awd-requirement')).toContainText('mainboard with four XY driver slots');
 
   await page.locator('#back').click();
   await page.locator('#back').click();
-  await page.selectOption('#toolhead', 'btt_ebb_sb2209_usb');
+  await page.selectOption('#board', 'octopus_max_ez');
   await toReview(page);
   await expect(page.locator('#generate')).toBeEnabled();
-  await expect(page.locator('#step')).toContainText('AWD — toolhead board required');
+  await expect(page.locator('#step')).toContainText('AWD — direct');
 });
 
 test('AWD on a ten-driver board runs without a toolhead board', async ({ page }) => {

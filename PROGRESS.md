@@ -15,6 +15,25 @@ exact next step. No hardware has been tested here; never say it has.
 
 ## Done in this clone
 
+- 2026-12-13: the changer is the only toolhead path, and a custom build has its
+  own route (user: keep what it shares with `corexy-klipper-config-gen`, drop
+  the toolheads and probes the package cannot use, and do not fix on one
+  printer). The form asks **Which printer are you starting from?** - My own
+  build first, then the prebuilt records - and no longer asks for the
+  toolchanger, a toolhead board, a mechanical design or a probe type; it is four
+  steps. `generate.py` writes the changer bundle by default and refuses a
+  single-toolhead answer (`--probe`, `--extruder`, `--toolhead`,
+  `--toolhead-design`, `--can-adapter`, `--fans`, ...) with
+  `reason=changer-toolhead`. `[include toolchanger/*.cfg]` is always written and
+  no `essential_macros.cfg` is. `WIRING_AND_BOM.md` and `FIRMWARE.md` leave the
+  carriage board, the hotends and the probe to the package. `--from-manifest`
+  drops the recorded single-toolhead values when the manifest carries the
+  changer, which fixes the rebuild that the new refusal had broken. New
+  `docs/CUSTOM_BUILD.md`; `README.md` and `FIELD_GUIDE.md` rewritten around the
+  two routes. 462 Python tests OK (8 skipped); 43 desktop Chromium form tests
+  pass. `--changer none` stays for the ancestor's engine tests, hidden from
+  `--help` and from every page.
+
 - 2026-12-13: cross-check with `yudx-klipper` (user: make the two behave together).
 `tests/test_yudx_contract.py` now reads the real `../yudx-klipper/toolchanger/*.cfg`
 when that checkout is present, instead of only a hand-kept list: no generated
@@ -126,17 +145,14 @@ a single-Z kept record.
 
 ## Exact next step
 
-Prebuilt printer profiles (user request, 13 Dec): one entry in
-`data/printers.json` per machine that fits the changer, with its real frame, rail
-travel, bed and dock row, so a user picks their printer and gets a full bundle
-instead of typing dimensions. `data/machines.json` already holds imported
-records from `CNCTrix/klipper-machine-catalog`; `CNCTrix/sovol-sv08-stealthchanger`
-is the worked example of one machine with a changer.
+Remove the ancestor's single-toolhead code that the form and the CLI no longer
+reach: `data/toolheads.json`, `toolhead_designs.json`,
+`toolhead_components.json`, `probes.json`, `can_adapters.json`, their paths in
+`corexycfg/`, the hidden `--changer none`, and the 8 test files that drive them.
+Do it as its own commit, with the golden fixtures rebuilt as changer bundles.
+The electrical data stays this repository's work: the upstream
+`dumplinglab/YUDX-tool-changer` is mechanical only and has no wiring.
 
-Open: the user offered a link to a separate "yudx-tool-changer" repository, but
-no URL arrived in the message. No such repository is on the account as of 13 Dec;
-the package is `CNCTrix/yudx-klipper`.
-
-Not done: no prebuilt profiles, no dock row, no adapter. The README still
-describes the source repository's single-toolhead generator below its opening
-note.
+Not verified: nothing ran on hardware. The iPhone/WebKit and Android projects of
+the browser suite were not run here, and no generated bundle was loaded in
+Klipper on this machine.

@@ -23,7 +23,7 @@ class ToolheadTests(unittest.TestCase):
 
     def select(self, toolhead, connection=None, variant=None, board="octopus_v1_1"):
         args = build_parser().parse_args(
-            [
+            ["--changer", "none", 
                 "--printer", "flying_gantry",
                 "--bed", "300",
                 "--board", board,

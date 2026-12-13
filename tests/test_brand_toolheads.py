@@ -29,7 +29,7 @@ class BrandToolheadTests(unittest.TestCase):
 
     def select(self, toolhead, connection):
         args = build_parser().parse_args(
-            [
+            ["--changer", "none", 
                 "--printer", "flying_gantry",
                 "--bed", "300",
                 "--board", "octopus_v1_1",

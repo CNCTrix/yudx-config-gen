@@ -1,61 +1,113 @@
 # yudx-config-gen
 
-Config generator for the YUDX 8-tool changer: it writes the machine side of a
-Klipper config with the changer's boards and docks already in place.
+Config generator for the YUDX 8-hotend tool changer: it writes the machine
+side of a Klipper config and includes the changer package, so the docks, the
+hotends, the probe and the tool macros are already in place.
 
-**Status: derived, not yet adapted.** This repository starts as a copy of
+You start from your own printer or from one prebuilt machine. You answer a few
+questions about the frame, the size, the mainboard and the motors. You get a
+bundle with `printer.cfg` and the reference pages you need to install and
+verify it.
+
+**This repository is derived.** It starts as a copy of
 [`CNCTrix/corexy-klipper-config-gen`](https://github.com/CNCTrix/corexy-klipper-config-gen)
-at `8699f0f`, with its history and its GPL-3.0 licence. Until the adaptation
-lands it still generates the single-toolhead config that repository makes; the
-work list is in [`PROGRESS.md`](PROGRESS.md). No setup form is published for
-this repository yet.
+at `8699f0f`, with its history and its GPL-3.0 licence. That repository stays
+the single-toolhead generator. This one is the changer generator.
 
-Where it is going:
+> **Important:** the files are ready to install, but you still need a computer
+> to copy them to the printer, flash firmware and calibrate. Never power motors
+> or heaters until `VERIFY.md` is complete.
 
-- **The printer side stays:** mainboards and pins, firmware options, geometry,
-  frame checks, the questionnaire and the catalogs behind them.
-- **The toolhead side becomes the changer:** eight hotends on one extruder, the
-  Pulsar3D Hydra or four Mellow Fly Micro 4 boards, the Mellow Fly Tool-Lite CAN
-  on the carriage, the Omron D2F-01 probe, the docks and the dock row.
-- **Monolith joins CoreXY** as a kinematics.
-- **Shapes:** flying gantry (AB or AWD), or fixed gantry with a rising bed and 2,
-  3 or 4 Z motors.
+## Two ways to start
 
-The sections below describe the generator this repository started from.
+### My own build
 
-It asks a few simple questions and gives you four files to copy onto your printer,
-plus an optional separate file of essential start macros. You do not need to understand Klipper to use it.
+Answer **Which printer are you starting from?** with **My own build**, then
+describe the frame: the shape, the travel, the bed, the mainboard and the
+motors. No printer brand is required. The only size rule is the dock row: the
+eight docks sit 40 mm apart, so the frame needs at least 280 mm of X travel.
 
-- **Basic mode** (default): printer type, bed size, mainboard, probe. Four short steps.
-- **Advanced mode**: tick the box in the form to also choose custom bed/build sizes, Z drive and motion limits, measured leveling geometry, board versions, firmware, toolhead design, extruder, hotend, motor, part-cooling fan, hotend fan, LEDs, CAN adapter, probe pins, homing method and macros.
+See [`docs/CUSTOM_BUILD.md`](docs/CUSTOM_BUILD.md) for what you supply and
+what the generator writes.
 
-> **Important:** the files are ready to install, but you still need a computer to copy them to the printer, flash firmware and calibrate. Never power motors or heaters until `VERIFY.md` is complete.
+### A prebuilt printer
+
+Pick one record from `data/machines.json` and the generator starts from its
+size. The records are CoreXY machines with enough X travel for the eight
+docks. Voron 2.4 (350 mm) and Voron Trident (350 mm) also set the frame shape
+and the Z-motor count. Every other record sets the bed size only, so you choose
+the shape.
+
+The records are starting points, not a supported list. Any CoreXY frame of the
+right size works.
 
 ## What it supports
 
-- Two printer layouts: flying gantry with fixed bed, or fixed gantry with rising bed
-- 250/300/350 mm bed presets or any custom size
-- Eighteen mainboards, twenty-four toolhead electronics boards, 46 mechanical toolhead designs
-- Eight probe types, including BLTouch, Beacon, Cartographer, no-probe and stall homing
-- An 8-machine catalog in `data/machines.json` (Voron 2.4 350, Voron Trident 350,
-  Sovol SV08, two Two Trees Sapphire Plus and three Tronxy X5) with boards and
-  pin maps, imported from the catalog repository. Only machines a changer can fit
-  are imported: a CoreXY gantry with at least 280 mm of X travel, the eight-dock
-  row. `--machine ID` starts a bundle from one. Voron 2.4 and Trident also set
-  the frame shape, because those designs are the two templates; the rest set the
-  bed size and are finished as custom builds
-- An eight-hotend changer, the count it is sold with: the docks at 40 mm pitch
-  need 280 mm of X travel, and a narrower build area is reported as a warning
-- Full details are in the sections below and in [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
+- Two frame shapes: flying gantry with a fixed bed (four Z motors, QGL), or a
+  fixed gantry with a rising bed (two, three or four Z motors, Z tilt). Both
+  offer AB or AWD XY motors.
+- 250/300/350 mm bed presets or any custom size, and any custom build area.
+- Eighteen mainboard families with their pin maps and firmware options.
+- An optional measured frame check: clear opening, rail travel, gantry cut
+  lengths, toolhead clearance and chamber equipment.
+- The YUDX changer: eight hotends, the docks and the probe come from the
+  package, and one line, `[include toolchanger/*.cfg]`, puts them in the config.
+- Full details are in [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md).
 
-## Where the changer comes from
+## The changer comes from another repository
 
-The changer holds eight hotends. The parts come as one ready-to-assemble,
-all-inclusive kit, or as a self-build from the upstream bill of materials. The
-package that owns the changer hardware lists both, in step 1 of
-[its tester page](https://github.com/CNCTrix/yudx-klipper/blob/main/docs/testers.md);
-this generator writes only the machine side, and its config includes that
-package's `toolchanger/` folder.
+This generator writes the machine side only. The changer hardware is
+[`CNCTrix/yudx-klipper`](https://github.com/CNCTrix/yudx-klipper):
+
+- the rear heater boards: one Pulsar3D Hydra, or four Mellow Fly Micro 4;
+- the carriage board: Mellow Fly Tool-Lite CAN;
+- eight hotends that share one extruder motor;
+- the dock fans, the Omron D2F-01 probe and the `T0`..`T7` macros.
+
+Copy that repository's `toolchanger/` folder next to `printer.cfg`. The machine
+side here matches it:
+
+- `[stepper_z]` homes on `probe:z_virtual_endstop`, which the package's probe
+  provides.
+- No `PRINT_START` or `PRINT_END` is written, because the package defines them.
+- No section is written twice, so Klipper loads both files.
+
+The mechanical design is [`dumplinglab/YUDX-tool-changer`](https://github.com/dumplinglab/YUDX-tool-changer):
+CAD, CNC parts, STL files, a bill of materials, the assembly instruction PDF
+and RRF G-code. That repository is mechanical only. It has no wiring and no
+electrical data. The electrical side is this project's work, and it has to be
+measured on the real machine.
+
+The parts come two ways: one ready-to-assemble, all-inclusive kit, or a
+self-build from the upstream bill of materials. Step 1 of the
+[tester page](https://github.com/CNCTrix/yudx-klipper/blob/main/docs/testers.md)
+lists both. No price is given here, because prices change by region and seller.
+
+## The toolhead side is the package's
+
+The toolhead questions of the source repository are not asked here, because the
+package owns that hardware. The generator does not offer a toolhead electronics
+board, a mechanical toolhead design, an extruder, a hotend, a fan, an LED chain
+or a probe type. A command that names one stops with a message that says so.
+
+That keeps one rule: each section is written once. Set the changer up with the
+package's `configure.py`.
+
+## What you get
+
+Every bundle contains:
+
+| File | Contents |
+| --- | --- |
+| `printer.cfg` | The machine side: `[mcu]`, `[printer]`, the X/Y/Z steppers and their TMC drivers, `[heater_bed]`, QGL or Z tilt, `[safe_z_home]`, `G32`, `PARK`, and `[include toolchanger/*.cfg]`. It writes no `[extruder]`, `[probe]` or `[fan]`: the package does |
+| `FIRMWARE.md` | MCU, bootloader, clock and driver settings for the mainboard, the bed and build area, the pin-data sources and the board notes |
+| `VERIFY.md` | On-printer commissioning checklist, including the leveling geometry, a `--from-manifest` rebuild command and the acceptance checks |
+| `WIRING_AND_BOM.md` | Machine-side wiring and bill of materials: the bed heater and its supporting parts, the 24 V supply budget, the fuses and the mainboard connections. It does not describe the changer's own wiring; the package documents that |
+| `FRAME_FIT.md` | Optional measured fit check, written only when you supply frame, toolhead or chamber equipment sizes. A planning check, not a cut list |
+| `manifest.json` | Every selection, all warnings, and the values you still have to supply |
+
+Copy `printer.cfg` and the package's `toolchanger/` folder into your Klipper
+config directory. The other files are reference material.
 
 ## Using it from a phone vs a computer
 
@@ -76,18 +128,15 @@ package's `toolchanger/` folder.
 - Open the repository in the GitHub iOS/Android app or a mobile browser and read
   all documentation and generated examples.
 - Run the generator through **Actions → Generate Configuration Bundle → Run
-  workflow**. The form exposes the same choices as the CLI: printer (including
-  the generic profiles), custom bed and one build-area field (`XxYxZ`),
-  mainboard, toolhead electronics (including the USB-to-CAN adapter),
-  mechanical design,
-  components (including the hotend fan and RGB), probe and XY/Z homing. This
-  is the interactive path on a phone. GitHub limits workflows to 25 inputs,
-  so advanced probe-pin/offset, Z-drive, motion-limit and measured-geometry
-  overrides live in the guided web form, CLI or Advanced workflow rather than
-  this simple Actions form.
+  workflow**. The form exposes the printer, the bed size, the build area, the
+  mainboard, its variant and firmware option, the motors and the X/Y and Z
+  homing method. The simple Actions form still carries the source
+  repository's toolhead fields; leave them empty, because a run that sets one
+  stops with the message that the package owns that hardware.
 - Download the finished bundle as a zip artifact to your phone's Files app.
-- On the guided web form, tap the **?** beside any field for a short, plain-language
-  explanation on the same page. A link leads to the full field guide if needed.
+- On the guided web form, tap the **?** beside any field for a short,
+  plain-language explanation on the same page. A link leads to the full field
+  guide if needed.
 - Open a Codespace from the **Code** tab and type CLI commands in the browser.
   This works, but the editor is cramped on a phone — it is an emergency option,
   not the normal way to use it.
@@ -96,7 +145,7 @@ package's `toolchanger/` folder.
 
 - Tapping a `.py` file in the repo does nothing; GitHub displays code but does
   not execute Python in the repository page. Use the guided web form instead.
-- Editing `data/*.json` to add new hardware is impractical on a phone.
+- Editing `data/*.json` to add hardware is impractical on a phone.
 - Copying the bundle into `~/printer_data/config/`, flashing MCU firmware,
   finding `/dev/serial/by-id/` or CAN UUIDs, and running calibration commands
   all need a terminal on the printer host. An SSH app on a tablet can do some of
@@ -109,35 +158,35 @@ steps a phone cannot manage comfortably:
 
 1. Open a terminal in the project folder (clone the repo first if needed).
 2. List every option: `python generate.py --list`.
-3. Generate locally with the full CLI, for example:
+3. Generate a bundle. One example for a custom build and one for a prebuilt
+   machine:
 
    ```powershell
-   python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
-     --toolhead btt_ebb36_42_can_v1_2 --connection can `
-     --toolhead-design stealthburner --probe inductive `
-     --xy-homing endstop --z-homing probe --out out/my-printer
+   python generate.py --printer flying_gantry --bed 350 `
+     --board mellow_flyboard_407zg --out out/my-build
+   python generate.py --machine voron-24-350 `
+     --board mellow_flyboard_407zg --out out/prebuilt
    ```
 
-4. Review the generated `printer.cfg`, `essential_macros.cfg` (when enabled),
-   `FIRMWARE.md`, `VERIFY.md`, `WIRING_AND_BOM.md` and `manifest.json`.
-5. Copy `printer.cfg` and `essential_macros.cfg` into `~/printer_data/config/`
-   on the Klipper host; `printer.cfg` includes the macros file.
-6. Build and flash Klipper/Katapult firmware for each MCU using `FIRMWARE.md`.
-7. Fill the remaining placeholders (serial/CAN IDs, thermistors, Z-endstop XY).
+4. Review `printer.cfg`, `FIRMWARE.md`, `VERIFY.md`, `WIRING_AND_BOM.md` and
+   `manifest.json`.
+5. Copy `printer.cfg` and the package's `toolchanger/` folder into
+   `~/printer_data/config/` on the Klipper host.
+6. Build and flash Klipper firmware for the mainboard using `FIRMWARE.md`.
+   The package's own page covers the changer boards.
+7. Fill the remaining placeholders: the MCU serial or CAN UUID, the bed
+   thermistor and, if it is a physical switch, the Z-endstop position.
 8. Run `FIRMWARE_RESTART`, `STATUS` and the checks in `VERIFY.md`.
-9. Calibrate probe offset, PID, rotation distances, bed mesh, input shaper and
-   pressure advance, then configure your slicer.
-10. Optional on a PC: edit `data/*.json` to add hardware, run
-    `python3 -m pytest tests -q`, or generate the full 864-bundle
-    matrix with `python generate.py --matrix`.
+9. Calibrate the bed, the probe, PID, rotation distances and pressure advance
+   as the package's pages describe, then set up your slicer.
 
 You can also trigger the Actions form from a PC, but the local CLI is faster and
 gives access to every option at once.
 
 **In short:** generation is mobile-capable through the GitHub Actions form;
 editing the generator, running its tests, installing the files and commissioning
-the printer are computer work. See
-[Run it now](#run-it-now) for the direct links.
+the printer are computer work. See [Run it now](#run-it-now) for the direct
+links.
 
 ## Platform support
 
@@ -156,14 +205,13 @@ adapt to each operating system. The `/dev/serial/by-id/` strings you see in the
 generated `printer.cfg` are Klipper values for the **printer's Linux host**, not
 paths used by the generator itself.
 
-Automated CI runs the full test suite and a smoke generation on **Ubuntu,
-Ubuntu ARM, macOS and Windows** with Python 3.11 and 3.12, plus Python 3.10 on
-Linux, via [`.github/workflows/test.yml`](.github/workflows/test.yml). Raspberry
-Pi uses the same Linux/ARM code path. A Playwright workflow runs the browser
-form under **Chromium desktop, iPhone/WebKit emulation and Android/Pixel
-emulation**. The browser form requires a modern browser with JavaScript
-and WebAssembly (current Safari, Chrome, Edge or Firefox); very old browsers are
-not supported.
+Automated CI runs the Python suite and a smoke generation on **Ubuntu, Ubuntu
+ARM, macOS and Windows** with Python 3.11 and 3.12, plus Python 3.10 on Linux,
+via [`.github/workflows/test.yml`](.github/workflows/test.yml). Raspberry Pi
+uses the same Linux/ARM code path. A Playwright workflow runs the browser form
+under **Chromium desktop, iPhone/WebKit emulation and Android/Pixel emulation**.
+The browser form needs a modern browser with JavaScript and WebAssembly
+(current Safari, Chrome, Edge or Firefox).
 
 The form installs a service worker: after one online visit that generates a
 config (which downloads the Pyodide runtime), it opens and generates again with
@@ -173,57 +221,42 @@ no network. The cached copy is refreshed on the next online load.
 
 Before anything is called ready, GitHub runs:
 
-- **Spec audit** — asserts documented hardware facts (NEMA 14 pancake = 200 steps, printer Z-motor counts, bed/Z geometry, probe list, CAN capability)
-- **Python tests** — 416 tests (405 passed, 11 skipped) covering generation, compatibility pairs, probes,
-  homing, references, schemas, the machine catalog, the Klipper corpus and web-form
-  assets
-- **Compatibility page drift check** — `tools/build_compat.py --check` fails when `docs/HARDWARE.md` falls behind `data/*.json`
-- **Catalog schemas** — `tools/gen_schemas.py --check` fails when `schemas/*.schema.json` is stale, and the tests validate every catalog, so a mistyped key or wrong type fails instead of being ignored
-- **Source link check** — `tools/check_sources.py` fetches every `sources[]` URL in `data/*.json` and fails on 404/410 or a network error, and requires every reference file to exist; hosts that block automated requests need a reason in `tools/source_link_allowlist.json`. Runs weekly (Mondays) and on demand via [`.github/workflows/source-links.yml`](.github/workflows/source-links.yml)
-- **Klipper config parser** — parses every `--matrix` bundle plus every toolhead, connection, design, component, probe and homing choice with Klipper's own `ConfigFileReader` on Linux, and fails on repeated sections or options
-- **Klipper config loader** — builds a protocol dictionary for every mainboard MCU and every toolhead chip, then loads all 864 `--matrix` bundles and every toolhead board through `klippy` in batch mode, so requirements a syntax parse cannot see (such as `axis:` on a `generic_cartesian` carriage) fail CI
-- **Golden bundles** — the four bundles in `tests/golden/` must stay byte-identical, so
-  output cannot drift while profiles are added
-- **Klipper config corpus** — 228 upstream configs through this reader and through
-  Klipper's `ConfigFileReader`; `tools/corpus_check.py` classifies the five only
-  Klipper merges (duplicate sections)
+- **Spec audit** — asserts documented hardware facts (printer Z-motor counts,
+  bed and Z geometry, CAN capability)
+- **Python tests** — generation, homing, geometry, schemas, the machine catalog,
+  the Klipper corpus and the web-form assets
+- **Compatibility page drift check** — `tools/build_compat.py --check` fails when
+  `docs/HARDWARE.md` falls behind `data/*.json`
+- **Catalog schemas** — `tools/gen_schemas.py --check` fails when
+  `schemas/*.schema.json` is stale, and the tests validate every catalog
+- **Source link check** — `tools/check_sources.py` fetches every `sources[]` URL
+  in `data/*.json` and fails on a dead link; it runs weekly (Mondays) and on
+  demand via [`.github/workflows/source-links.yml`](.github/workflows/source-links.yml)
+- **Klipper config parser and loader** — parses every `--matrix` bundle with
+  Klipper's own `ConfigFileReader`, then loads every bundle and every mainboard
+  through `klippy` in batch mode, so a requirement a syntax parse cannot see
+  fails CI
+- **Golden bundles** — the bundles in `tests/golden/` must stay byte-identical,
+  so output cannot drift
 - **Machine catalog** — `tools/import_catalog.py --check` fails when
-  `data/machines.json` drifts from the catalog repository. The import keeps only
-  the machines a changer can fit: a CoreXY gantry with X travel for a row of at
-  least eight docks at 40 mm pitch (`--all` keeps every record), and every record
-  carries its own hotend count
-- **Browser tests** — the form served exactly like GitHub Pages, in desktop Chromium, iPhone/WebKit and Android/Pixel emulation
+  `data/machines.json` drifts from the catalog repository. It keeps only a
+  CoreXY gantry with X travel for eight docks at 40 mm pitch
+- **Browser tests** — the form served exactly like GitHub Pages, in desktop
+  Chromium, iPhone/WebKit and Android/Pixel emulation
 - **Cross-platform tests** — Ubuntu, Ubuntu ARM, macOS and Windows
-- **Live smoke test** — checks every deployed file on the real Pages URL returns HTTP 200 after each deployment
+- **Live smoke test** — checks every deployed file on the real Pages URL returns
+  HTTP 200 after each deployment
 
-These exist so a wrong spec or a missing published file fails automatically instead of reaching a user.
+These exist so a wrong spec or a missing published file fails automatically
+instead of reaching a user.
 
 ## Why a generator
 
-The official [Voron Design](https://github.com/VoronDesign) templates encode
-250/300/350 as commented-out alternatives in a single file. This project turns
-that data into selectable inputs, adds the firmware settings that differ between
-board revisions, and renders only the combination you choose — including custom
-bed and build-area dimensions. Research and provenance are in
+A Klipper config repeats a few numbers for every size and every board, and the
+differences between board versions are easy to miss. This project turns that
+data into selectable inputs and renders only the combination you choose,
+including custom bed and build-area dimensions. Research and provenance are in
 [`docs/RESEARCH.md`](docs/RESEARCH.md).
-
-## What you get
-
-Every generated bundle contains:
-
-| File | Contents |
-| --- | --- |
-| `printer.cfg` | Machine configuration: both MCUs, steppers, extruder, TMC drivers, heaters, probe/sensor, fans, RGB, accelerometer, QGL/Z-tilt, safe-Z home and `G32`/`PARK`, plus `[include essential_macros.cfg]` |
-| `essential_macros.cfg` | Essential start macros and calibration starters: `PRINT_START` (bed heat and soak, home, level, mesh), `PRINT_END`, `[bed_mesh]` and commented `[input_shaper]` values. Omitted with `--no-starters` |
-| `FIRMWARE.md` | MCU, bootloader and clock reference for every controller, driver settings, bed/build area, CAN/USB setup, pin-data sources and compatibility warnings |
-| `VERIFY.md` | On-printer commissioning checklist derived from Klipper's Configuration checks, including leveling geometry, a `--from-manifest` rebuild command and acceptance checks |
-| `WIRING_AND_BOM.md` | Wiring and bill of materials from the same selections: bed heater (AC/SSR or DC) with its supporting parts, 24 V supply budget and a separate 48 V driver rail where the board's HV sockets carry HV-rated drivers, every mainboard connection, the toolhead board, USB, USB-to-CAN or direct-wiring link, and a bill of materials |
-| `FRAME_FIT.md` | Optional measured fit check when frame, toolhead or chamber equipment dimensions are supplied: frame outer/inner opening in X/Y/Z, rail travel and gantry cut lengths against the selected bed, build area, per-toolhead clearance, and PTC heater, filter, fan or CPAP blower space. A planning check, not a cut list or mounting layout |
-| `manifest.json` | Every selection, all warnings, and the exact values you still need to supply |
-
-Copy `printer.cfg` and, if present, `essential_macros.cfg` into your Klipper
-config directory. The other four files are reference material for setup,
-verification and wiring.
 
 ## Run it now
 
@@ -236,6 +269,7 @@ These are real links that work on iOS and Android:
 - **[Open the advanced generator](https://github.com/CNCTrix/yudx-config-gen/actions/workflows/generate-advanced.yml)** — paste any full CLI options string.
 - **[Open Codespaces](https://github.com/CNCTrix/yudx-config-gen/codespaces)** — browser terminal with Python ready.
 - **[Field guide](https://github.com/CNCTrix/yudx-config-gen/blob/main/docs/FIELD_GUIDE.md)** — explanations of every option.
+- **[Build a custom printer](https://github.com/CNCTrix/yudx-config-gen/blob/main/docs/CUSTOM_BUILD.md)** — what to build and what to measure.
 - **[Host setup guide](https://github.com/CNCTrix/yudx-config-gen/blob/main/docs/HOST_SETUP.md)** — what to do with the files once downloaded.
 
 ### On a computer — terminal commands
@@ -244,53 +278,32 @@ These are real links that work on iOS and Android:
 # See all options
 python generate.py --list
 
-# Basic installable bundle
-python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 --out out/basic
+# A custom build: flying gantry, 350 mm bed
+python generate.py --printer flying_gantry --bed 350 `
+  --board mellow_flyboard_407zg --out out/my-build
 
-# Custom bed and build area
+# A prebuilt machine: its record sets the size and, with a profile, the shape
+python generate.py --machine voron-trident-350 `
+  --board mellow_flyboard_407zg --out out/prebuilt
+
+# A wide custom frame with a measured build area and leveling geometry
 python generate.py --printer flying_gantry --bed 400 `
   --build-x 420 --build-y 400 --build-z 300 `
-  --board octopus_v1_1 --out out/custom
-
-# Any CoreXY frame, with measured leveling geometry
-python generate.py --printer flying_gantry --bed 400 `
-  --build-x 420 --build-y 380 --build-z 350 `
   --gantry-corners "-50,-10;470,440" `
   --level-points "60,30;60,330;360,330;360,30" `
-  --board octopus_v1_1 --out out/my-printer
+  --board octopus_v1_1 --out out/wide
 
-# CAN toolhead board
-python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
-  --toolhead btt_ebb36_42_can_v1_2 --connection can --out out/can
+# XY stall homing, with real DIAG pins
+python generate.py --printer moving_bed --bed 300 --z-motors 3 `
+  --board octopus_v1_1 --xy-homing sensorless `
+  --xy-diag-x ^PC1 --xy-diag-y ^PC2 --out out/stall
 
-# USB toolhead board
-python generate.py --printer moving_bed --bed 300 --board manta_m8p_v1_1 `
-  --toolhead ldo_nitehawk_sb --connection usb --out out/usb
+# Rebuild from the manifest the bundle holds
+python generate.py --from-manifest out/my-build/manifest.json --out out/rebuild
 
-# Full mechanical toolhead build
-python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
-  --toolhead btt_ebb36_42_can_v1_2 --connection can `
-  --toolhead-design stealthburner --extruder clockwork2 --hotend dragon_hf `
-  --motor nema14_pancake_20 --fans dual_5015 --rgb sb_3 --out out/stealthburner
-
-# XY stall homing with a probe for Z
-python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
-  --xy-homing sensorless --xy-diag-x ^PC1 --xy-diag-y ^PC2 `
-  --probe inductive --out out/sensorless
-
-# Physical XY endstops with a physical Z endstop
-python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
-  --xy-homing endstop --z-homing endstop --out out/endstops
-
-# BLTouch or Beacon
-python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
-  --toolhead mellow_sht36_v3 --connection can --probe bltouch --out out/bltouch
-python generate.py --printer flying_gantry --bed 300 --board octopus_v1_1 `
-  --probe beacon --out out/beacon
-
-# Every mainboard/geometry combination, and the test suite
+# Every mainboard and geometry combination, and the test suite
 python generate.py --matrix --out out/matrix
-python3 -m pytest tests -q
+python -m unittest discover -s tests -t tests
 ```
 
 Requires Python 3.10+. No third-party packages.
@@ -299,25 +312,25 @@ Requires Python 3.10+. No third-party packages.
 
 The [`docs/`](docs/) folder contains a phone-friendly step-by-step form. It
 uses Pyodide to run the **same Python generator** in your browser — nothing is
-uploaded, and custom bed/build-area values work. The first load downloads the
-Pyodide runtime, so it needs an internet connection once.
+uploaded, and custom bed and build-area values work. The first load downloads
+the Pyodide runtime, so it needs an internet connection once.
 
-The form walks through: printer → bed size → mainboard → probe →
-review → download. Step 1 also asks about the YUDX toolchanger: choose it and the
-toolhead and probe questions give way to the package's own, and the bundle
-carries `[include toolchanger/*.cfg]`. In Advanced mode it also asks about
-print-head electronics, toolhead parts and custom settings. Every field has a **?** button that shows a short explanation on
-the same page, with a link to the full [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
-if you want more detail. The form never navigates away or loses your progress:
-the address bar always holds a link to your current choices, so a refresh, a
-closed tab or a link sent to someone else reopens the same configuration.
-Unknown or retired options in an old link fall back to the defaults.
+The form walks through four steps: machine and size → mainboard → homing and
+download → review. Step 1 asks which printer you are starting from, the frame,
+the bed size, the motors and, in Advanced mode, the build area, frame fit and
+measured leveling geometry. The toolhead and probe questions do not appear:
+the package owns them, and the review shows the eight-hotend row. Every field
+has a **?** button that shows a short explanation on the same page, with a link
+to the full [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md) if you want more
+detail. The form never navigates away or loses your progress: the address bar
+always holds a link to your current choices, so a refresh, a closed tab or a
+link sent to someone else reopens the same configuration. Unknown or retired
+options in an old link fall back to the defaults.
 
-AWD is offered only when the chosen mainboard has second X and Y driver roles
-(`x1`/`y1` in the pin data). The board step shows the same `direct` or
-`toolhead board required` label as [`docs/HARDWARE.md`](docs/HARDWARE.md); on an
-eight-driver board the form adds the toolhead wiring step and will not generate
-until a toolhead board is chosen.
+AWD is offered only when the chosen mainboard has four XY driver slots
+(`x1`/`y1` in the pin data). On an eight-driver board the form says so and asks
+for AB motors, because the second X and Y motors would take the extruder
+sockets.
 
 **Hosting:** GitHub Pages is configured from the `/docs` folder. Once Pages is
 on for this repository, open `https://cnctrix.github.io/yudx-config-gen/`.
@@ -326,71 +339,86 @@ Pages, Vercel, or a local `python -m http.server` for testing).
 
 ## How to use it
 
-1. Run `python generate.py --list` to see every printer, revision, bed preset,
-   mainboard, firmware option, toolhead board, mechanical design, component and
-   probe you can select.
-2. Choose your printer family, bed size and build area. `--bed` accepts the
-   250/300/350 presets or any custom millimetre value; `--build-x/y/z` override
-   travel independently of the bed. A bed size other than 250/300/350 derives
-   the QGL or Z-tilt geometry from the dimensions you enter instead of a preset
-   table, so the same two printer families cover non-Voron frames.
-3. Choose a mainboard, its variant and firmware option.
-4. Choose the X, Y and Z motors with `--x-motor`, `--y-motor` and `--z-motor`
-   (`python generate.py --list` shows the ids), or pass the rated current from
-   the motor label with `--x-rated-current`, `--y-rated-current` or
-   `--z-rated-current`. The generator warns when a board's `run_current` is
-   above the motor's rating; it never changes `run_current` itself. Motors marked
-   `(HT)` are chamber-rated for enclosed printers; the enclosure warning clears
-   only when both X/Y motors publish an ambient rating that covers the chamber
-   temperature set with `--chamber-temp`.
-5. Add a toolhead electronics board with `--toolhead`, `--toolhead-variant` and
-   `--connection can|usb` if you have one on the print head. With CAN on a
-   mainboard that has no native CAN bus, add `--can-adapter`.
-6. Add a mechanical toolhead design with `--toolhead-design` and, optionally,
-   `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan` and `--rgb`.
-7. Choose a probe with `--probe` and, if needed, override its pins and offsets.
-8. Generate the bundle with `--out <folder>`.
-9. Rebuild later with `python generate.py --from-manifest out/<name>/manifest.json`.
+1. Run `python generate.py --list` to see the printers, the mainboards, the
+   firmware options and the prebuilt machines.
+2. Choose where you start: `--machine <id>` for a prebuilt record, or
+   `--printer flying_gantry|moving_bed` with `--bed` for your own build.
+   `--bed` accepts the 250/300/350 presets or any millimetre value;
+   `--build-x/y/z` override the travel. A bed size other than 250/300/350
+   derives the QGL or Z-tilt geometry from your dimensions.
+3. Choose the frame drive with `--xy-drive ab|awd` and the Z-motor count with
+   `--z-motors 2|3|4`.
+4. Choose a mainboard, its variant and firmware option with `--board`,
+   `--variant` and `--firmware`.
+5. Choose the X, Y and Z motors with `--x-motor`, `--y-motor` and `--z-motor`,
+   or pass the rated current from the motor label with `--x-rated-current`,
+   `--y-rated-current` or `--z-rated-current`. The generator warns when a
+   board's `run_current` is above the motor's rating; it never changes
+   `run_current` itself.
+6. Say how X and Y home: `--xy-homing endstop` (the default) or
+   `--xy-homing sensorless` with `--xy-diag-x` and `--xy-diag-y`.
+7. Generate the bundle with `--out <folder>`.
+8. Rebuild later with `python generate.py --from-manifest out/<name>/manifest.json`.
    Add `--explain` to a rejected run to print a JSON `reason:` line naming the
-   step and values that did not fit.
-   if the pin data or firmware notes change; the manifest records what was chosen.
-   Add `--gantry-corners`, `--z-positions` or `--level-points` to bake measured
-   leveling values into that rebuild, or the frame measurement flags
-   (`--frame-inner-x/y`, `--toolhead-width/depth` and the rest) to add or update
-   the fit check. Other selection flags passed alongside `--from-manifest` are
-   rejected rather than silently ignored.
-10. Follow [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md): install Klipper and a web UI,
-   flash firmware for each MCU, find serial IDs/CAN UUIDs and copy the bundle into
-   `~/printer_data/config/`.
-11. Fill the placeholders listed at the top of `printer.cfg` and in `manifest.json`.
-12. Run `FIRMWARE_RESTART` and `STATUS`, then work through `VERIFY.md` before
+   step and the values that did not fit. Add `--gantry-corners`, `--z-positions`
+   or `--level-points` to bake measured leveling values into a rebuild.
+9. Follow [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md): install Klipper and a web
+   UI, flash the mainboard, find the serial or CAN ID and copy the bundle into
+   `~/printer_data/config/`. Copy the package's `toolchanger/` folder beside it.
+10. Fill the placeholders listed at the top of `printer.cfg` and in
+    `manifest.json`.
+11. Run `FIRMWARE_RESTART` and `STATUS`, then work through `VERIFY.md` before
     homing or heating.
-13. Calibrate: probe, PID, rotation distances, bed mesh, input shaper and pressure
-    advance. Set your slicer to call the generated `PRINT_START`/`PRINT_END`.
-14. To support new hardware, edit the JSON files in `data/` and regenerate — see
+12. Calibrate, then set your slicer to call the package's `PRINT_START` and
+    `PRINT_END`.
+13. To support new hardware, edit the JSON files in `data/` and regenerate — see
     [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
 
 ## Command-line options
 
 | Group | Options |
 | --- | --- |
-| Machine | `--printer`, `--revision`, `--bed`, `--build-x`, `--build-y`, `--build-z`, `--gantry-corners`, `--z-positions`, `--level-points` |
-| Motion | `--z-rotation-distance`, `--z-gear-ratio`, `--max-velocity`, `--max-accel`, `--max-z-velocity`, `--max-z-accel`, `--square-corner-velocity` |
+| Machine | `--printer`, `--revision`, `--machine`, `--bed`, `--build-x`, `--build-y`, `--build-z`, `--gantry-corners`, `--z-positions`, `--level-points` |
+| Motion | `--xy-drive`, `--z-motors`, `--z-rotation-distance`, `--z-gear-ratio`, `--max-velocity`, `--max-accel`, `--max-z-velocity`, `--max-z-accel`, `--square-corner-velocity` |
 | Frame fit (optional) | `--frame-outer-x`, `--frame-outer-y`, `--frame-outer-z`, `--frame-inner-x`, `--frame-inner-y`, `--frame-inner-z`, `--rail-travel-x`, `--rail-travel-y`, `--gantry-x`, `--gantry-y`, `--toolhead-clearance`, `--toolhead-width`, `--toolhead-depth`, `--chamber-item`, `--extrusion-width`, `--frame-margin` |
 | Motion motors | `--x-motor`, `--y-motor`, `--z-motor`, `--x-rated-current`, `--y-rated-current`, `--z-rated-current` |
 | Mainboard | `--board`, `--variant`, `--firmware` |
-| Toolhead electronics | `--toolhead`, `--toolhead-variant`, `--connection`, `--can-adapter` |
-| Mechanical toolhead | `--toolhead-design`, `--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan`, `--rgb` |
-| Probe/sensing | `--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`, `--probe-y-offset` |
 | Homing | `--xy-homing endstop\|sensorless`, `--z-homing endstop\|probe`, `--xy-diag-x`, `--xy-diag-y`, `--z-endstop-x`, `--z-endstop-y` |
-| Power and wiring | `--bed-power ac\|dc`, `--bed-watts`, `--hotend-watts`, `--psu-voltage 24\|48`, `--mains <id>`, `--xy-motor-mount chamber\|outside` |
-| Output/testing | `--list`, `--out`, `--from-manifest`, `--no-starters`, `--bed-soak`, `--matrix`, `--fail-on-errors`, `--strict`, `--explain`, `--version` |
+| Power and wiring | `--bed-power ac\|dc`, `--bed-watts`, `--hotend-watts`, `--psu-voltage 24\|48`, `--mains <id>`, `--bed-thermistor <id>`, `--xy-pulley 16\|20`, `--filament 1.75\|2.85`, `--enclosed`, `--chamber-temp`, `--xy-motor-mount chamber\|outside` |
+| Output/testing | `--list`, `--out`, `--from-manifest`, `--matrix`, `--fail-on-errors`, `--strict`, `--explain`, `--version` |
 
-`--toolhead-clearance` takes `name,left,right,front,back[,height]` in millimetres, measured from the nozzle to each carriage edge with the fans, probe and cable chain fitted; repeat it for each toolhead. `--chamber-item` takes `name,wall,width,depth,height[,quantity]`, where wall is `left`, `right`, `front`, `rear`, `floor`, `ceiling` or `external`; repeat it for a PTC heater, filter, fan, CPAP blower or other equipment. Wall items add their protrusion to the required opening, while external items are recorded but not counted inside the chamber.
+`--toolhead-clearance` takes `name,left,right,front,back[,height]` in
+millimetres, measured from the nozzle to each carriage edge with the fans,
+probe and cable chain fitted; repeat it for each toolhead. `--chamber-item`
+takes `name,wall,width,depth,height[,quantity]`, where wall is `left`, `right`,
+`front`, `rear`, `floor`, `ceiling` or `external`; repeat it for a PTC heater,
+filter, fan, CPAP blower or other equipment. Wall items add their protrusion to
+the required opening, while external items are recorded but not counted inside
+the chamber.
 
-`--mains` names the wall supply the build will run on, so the AC bed parts and the PSU note match it: `na_120_60` (default), `na_240_60`, `eu_230_50`, `jp_100_50`, `jp_100_60`, `tw_110_60`, `kr_220_60`, `br_127_60` (see `--list`). The bed wattage is taken as the heater's rating at that voltage.
+`--mains` names the wall supply the build will run on, so the AC bed parts and
+the PSU note match it: `na_120_60` (default), `na_240_60`, `eu_230_50`,
+`jp_100_50`, `jp_100_60`, `tw_110_60`, `kr_220_60`, `br_127_60` (see `--list`).
+The bed wattage is taken as the heater's rating at that voltage.
 
-Build variables: `--enclosed` says the printer lives in an enclosure, and `--chamber-temp <°C>` gives the chamber's peak air temperature (-20–100). The default `--xy-motor-mount chamber` clears the warning when both X/Y motors publish an ambient rating covering that temperature. A chamber-rated Class H motor that publishes no ambient rating gets a documented 60 °C engineering allowance; above 60 °C it warns, because insulation class alone is not an ambient rating. `--xy-motor-mount outside` declares that the motors sit outside the heated volume, for example on rails extended through the chamber wall, so the chamber check does not apply: measure the air at the motors and keep it within their rating. Supplies are always sized at the 80 % load rule. `--bed-thermistor <id>` writes a real `[heater_bed] sensor_type` instead of the placeholder, `--xy-pulley 16|20` sets the XY `rotation_distance` for the pulley you actually have (20T is the profile default), and `--filament 1.75|2.85` sets `filament_diameter` (default 1.75 mm). `--list` prints the thermistor ids.
+`--enclosed` says the printer lives in an enclosure, and `--chamber-temp <°C>`
+gives the chamber's peak air temperature (-20–100). The default
+`--xy-motor-mount chamber` clears the warning when both X/Y motors publish an
+ambient rating covering that temperature. A chamber-rated Class H motor that
+publishes no ambient rating gets a documented 60 °C engineering allowance;
+above 60 °C it warns, because insulation class alone is not an ambient rating.
+`--xy-motor-mount outside` declares that the motors sit outside the heated
+volume, so the chamber check does not apply: measure the air at the motors and
+keep it within their rating. Supplies are always sized at the 80 % load rule.
+`--list` prints the thermistor ids.
+
+`--changer yudx` is the default. It is the only path, so you never have to pass
+it. These flags are refused, because the package owns that hardware and a
+command that names one stops with a message that says so: `--toolhead`,
+`--toolhead-variant`, `--connection`, `--can-adapter`, `--toolhead-design`,
+`--extruder`, `--hotend`, `--motor`, `--fans`, `--hotend-fan`, `--rgb`,
+`--probe`, `--probe-pin`, `--probe-control-pin`, `--probe-x-offset`,
+`--probe-y-offset`, `--no-starters` and `--bed-soak`.
 
 ## Mainboards and firmware
 
@@ -415,192 +443,64 @@ Build variables: `--enclosed` says the printer lives in an enclosure, and `--cha
 | FYSETC Spider King | STM32F407 / 32KiB / 8MHz | verified |
 | Mellow Fly 9 (Flyboard FLY407ZG) | STM32F407 / 32KiB / 8MHz | verified |
 
-## Toolhead wiring
+## Frame shapes and XY drive
 
-Three wiring paths are supported, chosen by whether `--toolhead` names a board:
+Step 1 has one dropdown covering every combination: flying gantry with AB
+motors (two XY drivers, 4 Z) or AWD (four XY motors, 4 Z), and a fixed gantry
+with a moving bed using 4, 3 or 2 Z motors, each in AB or AWD. The CLI
+equivalents are `--xy-drive ab|awd` and `--z-motors 2|3|4`; the choice is
+recorded in `manifest.json` as `xy_drive` and `z_motors`.
 
-| Wiring | How it works | What you need |
-| --- | --- | --- |
-| Traditional | The extruder, hotend heater and thermistor, fans, probe and LEDs are wired to the mainboard | One cable bundle to the toolhead; the mainboard supplies the extruder driver |
-| CAN | The toolhead board is an extra MCU on the CAN bus | Native CAN, or a USB-to-CAN adapter such as a BTT U2C, plus a power feed to the toolhead |
-| USB | The toolhead board is an extra MCU over USB | A USB data cable plus the toolhead's power harness |
+AWD renders `kinematics: generic_cartesian`, so it needs Klipper **v0.14.0 or
+newer**, the first release with generic Cartesian kinematics. It also needs
+four XY driver slots. The Mellow Fly 9 (Flyboard FLY407ZG) covers 4 XY + 4 Z
+with nine drivers, and the Octopus Max EZ and FYSETC Spider King have ten. The
+Octopus V1.1/Pro, Spider, Manta M8P and Kraken have eight sockets, so their
+second X and Y motors would take the extruder sockets; on those boards choose
+AB motors. Each `[carriage ...]` declares its `axis`, which Klipper's generic
+kinematics requires.
 
-CAN carries data only and USB carries data and logic power only: both still need a power feed for the heater, fans and motors. With a toolhead board the mainboard supplies only X, Y and the Z drivers, so a five-driver board runs the moving-bed printer and a four-driver board runs it when the bed uses two Z motors (`--z-motors 2`, or the choice in step 1 of the web form). The two motors sit centre-left and centre-right, so `Z_TILT_ADJUST` corrects left/right tilt only, the bed is still levelled with a full `BED_MESH_CALIBRATE` mesh, and front/back tramming is mechanical. The choice is recorded as `wiring` in `manifest.json` (`direct`, `can` or `usb`).
+## Bed leveling and homing
 
-### The YUDX changer
+`flying_gantry` uses `QUAD_GANTRY_LEVEL` with four Z motors. `moving_bed` uses
+`Z_TILT_ADJUST` with two, three or four Z motors. Preset beds keep their
+measured tables; any custom bed or overridden build area derives the gantry
+corners, Z positions and leveling points from the build dimensions. Measure the
+result before leveling, or supply it directly with `--gantry-corners`,
+`--z-positions` and `--level-points` (recorded in `manifest.json`).
 
-`--changer yudx` leaves out the single-toolhead extruder, probe, part fan and
-hotend fan, and adds one line: `[include toolchanger/*.cfg]`.
+Z homes on the package's probe through `probe:z_virtual_endstop`. A physical Z
+endstop stays available with `--z-homing endstop`, and `--z-endstop-x` and
+`--z-endstop-y` record a switch that is not under the bed centre.
 
-The changer hardware is not generated here. It lives in
-[`CNCTrix/yudx-klipper`](https://github.com/CNCTrix/yudx-klipper): the rear
-heater boards (one Pulsar3D Hydra, or four Mellow Fly Micro 4), the carriage
-board, the eight hotends that share one extruder motor, the dock fans, the
-Omron D2F-01 probe and the `T0`..`T7` macros. Copy that repository's
-`toolchanger/` folder next to `printer.cfg`. The machine side here matches it:
-
-- `[stepper_z]` homes on `probe:z_virtual_endstop`, which the package's probe
-  provides.
-- No `PRINT_START` or `PRINT_END` is written, because the package defines them.
-- No section is written twice, so Klipper loads both files.
-
-Tool count, rear boards, dock row and dock LEDs are set in the package with its
-`configure.py`. None of the pins was measured on a machine here.
-
-### Printer types and XY drive
-
-Step 1 has one dropdown covering every combination: flying gantry with AB motors
-(two XY drivers, 4 Z) or AWD (four XY motors, 4 Z), and a fixed gantry with a moving
-bed using 4, 3 or 2 Z motors, each in AB or AWD. The CLI equivalents are `--xy-drive ab|awd` and
-`--z-motors 2|3|4`; the choice is recorded in `manifest.json` as `xy_drive` and
-`z_motors`.
-
-AWD renders `kinematics: generic_cartesian`, so it needs Klipper **v0.14.0 or newer**,
-the first release with generic Cartesian kinematics and `[lis3dh]`; that release is
-also the oldest the floor job loads every bundle against. Wired X and Y endstops (one DIAG pin per motor is not
-enough) and a board with four XY driver slots. The Mellow Fly 9 (Flyboard FLY407ZG)
-covers 4 XY + 4 Z + E with nine drivers. The Octopus V1.1/Pro, Spider, Manta M8P and
-Kraken only have eight driver sockets, so there the second X and Y motors take the
-E0/E1 sockets (or the spare Motor4/S4 socket) and the extruder must run on a
-toolhead board; the generator requires one for those boards. The Octopus Max EZ
-and FYSETC Spider King have ten drivers, so AWD uses spare sockets and keeps the
-extruder on the mainboard. Each
-`[carriage ...]` declares its `axis`, which Klipper's generic kinematics requires.
-
-## Toolhead electronics boards
-
-- **BigTreeTech:** EBB36/42 CAN V1.0, EBB36/42 CAN V1.1, EBB36/42 CAN V1.2, EBB SB2209 CAN (RP2040), EBB SB2240/SB2209 CAN V1.0, EBB36 GEN2 V1.0, EBB42 GEN2 V1.0, EBB SB2209 USB V1.0, Hermit Crab CAN
-- **FYSETC:** FYSETC SB CAN Toolhead, FYSETC SB Combo V2, FYSETC H36 Combo V2, FYSETC H42 Combo V1.0
-- **LDO:** Nitehawk-SB, Nitehawk-36, Nitehawk-SB V2
-- **Mellow:** FLY SB2040 V1/V2, FLY SB2040 PRO, FLY SB2040 PRO V3, FLY SHT36 V3, FLY SHT36 PRO, FLY SHT36 V2, FLY SHT36 LIS3DH, FLY SHT36/42 V1
-
-A second `[mcu toolhead]` section is emitted with `canbus_uuid` or `serial`, and
-the extruder, fans, probe, LEDs and accelerometer are mapped onto that MCU.
-See [`data/toolheads.json`](data/toolheads.json).
-
-### USB-to-CAN adapters
-
-When the selected toolhead board uses CAN but the mainboard has no native CAN
-bus (for example the Fysetc Spider), the form's print-head step asks for a
-USB-to-CAN adapter. `--can-adapter` selects the same thing from the CLI:
-
-- **BigTreeTech:** U2C V2.1
-- **Mellow (FLY):** FLY-UTOC 1, FLY-UTOC 3
-- **FYSETC:** UCAN
-- **Isik's Tech:** PiCAN, ToqueCAN
-
-The adapter connects the host's USB port to the CAN bus, so it is documented in
-`printer.cfg`, `FIRMWARE.md` and `VERIFY.md` but has no Klipper section. Boards
-with native CAN are never offered one. See [`data/can_adapters.json`](data/can_adapters.json).
-
-## Mechanical toolheads and components
-
-`--toolhead-design` selects one of 46 designs. Component selections set
-extruder gear ratios and rotation distances, hotend temperature limits and
-thermistors, motor step angles and currents, part-cooling fan counts, the
-hotend fan size (Stealthburner/Afterburner 4010, Dragon Burner 3010, A4T 2510)
-and RGB chain counts.
-The default extruder motor is a **NEMA 14 pancake** (36 mm face, 20 mm body,
-1.8° / 200 steps), which is what most Stealthburner, Clockwork 2, Galileo,
-Orbiter and LGX Lite toolheads use. NEMA 17 options remain for custom builds.
-These are editable starting values; verify them against the parts you fitted.
-The catalog also includes verified mainstream additions: MOONS' MS17HD6P4200
-motion motors; BIGTREETECH 42-40 and MOONS' 14HK2406N extruder motors; the
-Bondtech LGX; E3D Volcano, Phaetus Rapido 2 UHF and Slice Engineering Mosquito
-hotends; and the legacy Slice Engineering 450 and TDK NTCG104 thermistors. Selecting a part
-the chosen toolhead design does not list raises a fitting warning rather than
-silently claiming compatibility.
-See [`data/toolhead_designs.json`](data/toolhead_designs.json) and
-[`data/toolhead_components.json`](data/toolhead_components.json).
-
-## Bed leveling and probing
-
-`flying_gantry` uses `QUAD_GANTRY_LEVEL` with four Z motors and offers `ab` or
-`awd` XY drives. `moving_bed` uses `Z_TILT_ADJUST` with two, three or four Z
-motors and also offers `ab` or `awd`. Presets keep their measured Voron tables;
-any custom bed or overridden build area derives the gantry corners, Z positions
-and probe points from the build dimensions. Probe points are kept on the bed
-when travel limits are larger. Measure the result
-before leveling, or supply it directly with `--gantry-corners`, `--z-positions`
-and `--level-points` (recorded in `manifest.json`). The
-`[bed_mesh]` starter is calculated from the bed, build limits and probe offsets
-so the probe stays over the bed, with the probe count set from the mesh size; it
-is omitted when no Z probe is fitted. `PRINT_START` heats and soaks the bed first, then homes, levels and runs
-`BED_MESH_CALIBRATE` while the bed is still at temperature. The soak length is
-the `variable_soak` value in `[gcode_macro PRINT_START]` (120 s by default). Set
-it when generating with `--bed-soak SECONDS` (it lives in the Essential Start
-Macros section of the form), change `variable_soak` later in
-`essential_macros.cfg`, or pass `SOAK=` from the slicer for one print.
-
-Probe options:
-
-| `--probe` | Klipper section | Notes |
-| --- | --- | --- |
-| `inductive` | `probe` | Digital switch probe on a mainboard or toolhead-board pin. |
-| `klicky` | `probe` | Same Klipper section as an inductive probe; offsets depend on the mount. |
-| `tap` | `probe` | Nozzle-contact switch; offsets are usually near zero but must be measured. |
-| `bltouch` | `bltouch` | Requires a sensor pin (with pull-up) and a control pin. |
-| `beacon` | `beacon` | Connects by USB serial; no MCU pin. Measure offsets and trigger distance. |
-| `cartographer` | `cartographer` | Connects by USB serial or CAN. Set homing_retract_dist to 0 on Z. |
-| `none` | none | No Z probe at all: Z homes on the physical endstop and X/Y on their endstops. The probe and bed-mesh sections are omitted. |
-| `sensorless` | none | No Z probe, with TMC StallGuard for X/Y and the physical Z endstop. Requires real diag pins and SGTHRS tuning. |
-
-## Homing options
-
-X and Y can home with physical endstops (`--xy-homing endstop`, the default) or
-with TMC StallGuard sensorless homing (`--xy-homing sensorless`). Sensorless mode
-emits active `virtual_endstop` settings, DIAG pins, `driver_SGTHRS` (TMC2209/2240)
-or `driver_SGT` (TMC5160), a `HOME_SEQ` macro that homes one axis at a time, and
-warnings until real pins and thresholds are supplied via `--xy-diag-x/--xy-diag-y`.
-
-Z homes with the selected probe by default (`--z-homing probe`). Switch, BLTouch,
-Beacon and Cartographer probes set `endstop_pin: probe:z_virtual_endstop` on
-`[stepper_z]`. If you have a physical Z endstop, choose `--z-homing endstop` to
-keep `position_endstop` and the board's Z endstop pin. Selecting the
-`sensorless`/no-probe option forces this automatically. Beacon and Cartographer
-additionally set `homing_retract_dist: 0`.
-
-`G32` and the starter `PRINT_START` run one commissioning sequence in every
-mode: home X/Y (`G28` for endstops, the generated `HOME_SEQ` macro for stall
-homing, which homes Y, moves clear, pauses, then homes X), move to the bed
-centre, home Z, level the bed (`QUAD_GANTRY_LEVEL` or `Z_TILT_ADJUST`), then home
-Z once more so the leveling offset is referenced to the probe or switch.
-`PRINT_START` maps the mesh after that sequence.
-
-The generated `[safe_z_home]` always moves to the bed centre by default, for
-probe homing and for a physical Z endstop. Refine `home_xy_position` if the
-probe sits far from the nozzle, or pass `--z-endstop-x/--z-endstop-y` with the
-measured switch position when the switch is not under the centre. The final Z
-re-home is then a plain `G28 Z0` that returns to the probe, switch or centre.
-
-Probe offsets are starting values — run `PROBE_CALIBRATE`. Sensorless thresholds
-must be tuned with `SET_TMC_FIELD`; see
+`G32` homes X and Y, moves to the bed centre, homes Z, levels the bed
+(`QUAD_GANTRY_LEVEL` or `Z_TILT_ADJUST`) and homes Z once more, so the leveling
+offset is referenced to the probe or the switch. X and Y can home with physical
+endstops (`--xy-homing endstop`, the default) or with TMC StallGuard
+(`--xy-homing sensorless`). Sensorless mode writes the DIAG pins, the driver
+threshold fields and a `HOME_SEQ` macro, and it warns until real pins are
+supplied. Tune the thresholds with `SET_TMC_FIELD`; see
 [Klipper's sensorless homing guide](https://www.klipper3d.org/TMC_Drivers.html#sensorless-homing).
 
 ## Compatibility checking
 
-The generator validates every selection and reports warnings rather than blocking
-the build:
+The generator validates every selection and reports warnings rather than
+blocking the build:
 
-- Extruder/hotend choices not supported by the selected toolhead design
-- Fan setup differing from the design's typical configuration
-- Hotend fan differing from the size the design normally uses
-- A CAN toolhead on a mainboard without native CAN and no USB-to-CAN adapter
-- Toolhead electronics board physically unmapped to the chosen design
-- Build area larger or smaller than the bed (non-positive build sizes are rejected)
-- CAN capability, Z-motor count, driver variants and derived pin data
-- Placeholder serials/UUIDs and sensorless-homing tuning requirements
+- the eight-dock row against the build width: below 280 mm it warns;
+- a build area larger or smaller than the bed (non-positive sizes are rejected);
+- CAN capability, Z-motor count, driver variants and the derived pin data;
+- a chamber temperature the chosen X/Y motors do not cover;
+- placeholder serials or UUIDs, and sensorless homing that still needs tuning.
 
-Warnings appear in the CLI output, `printer.cfg`, `FIRMWARE.md`, `VERIFY.md`, `WIRING_AND_BOM.md` and
-`manifest.json`. `tests/test_compatibility.py` renders every pair of
-mainboard × toolhead board, design × mainboard, design × toolhead board and
-component × design.
+Warnings appear in the CLI output, `printer.cfg`, `FIRMWARE.md`, `VERIFY.md`,
+`WIRING_AND_BOM.md` and `manifest.json`.
 
 ## Host setup
 
-[`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) walks through Klipper and Mainsail/Fluidd
-installation, firmware flashing, USB/CAN device discovery, filling placeholders,
-first start, calibration and slicer configuration.
+[`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) walks through Klipper and
+Mainsail/Fluidd installation, firmware flashing, USB and CAN device discovery,
+filling the placeholders, first start, calibration and slicer configuration.
 
 ## Layout
 
@@ -608,22 +508,23 @@ first start, calibration and slicer configuration.
 generate.py              CLI
 corexycfg/
   model.py               data loading, selection resolution, validation
-  render.py              printer.cfg, essential_macros.cfg, FIRMWARE.md, VERIFY.md and WIRING_AND_BOM.md generation
+  render.py              printer.cfg, FIRMWARE.md, VERIFY.md and WIRING_AND_BOM.md generation
   geometry.py            bed, gantry and leveling geometry
   validate.py            structural and compatibility checks
 data/
-  printers.json          printer families, revisions, geometry tables
+  printers.json          frame families, revisions, geometry tables
   boards.json            mainboard pins, firmware options, CAN capability
-  toolheads.json         toolhead electronics boards
-  toolhead_designs.json  mechanical designs and designer credits
-  toolhead_components.json  extruders, hotends, motors, fans, RGB
+  machines.json          8 prebuilt machines a changer fits (imported)
+  changer.json           the YUDX package this generator includes
   motion_motors.json     X/Y/Z stepper motors and their rated currents
   motor_vendors.json     motor manufacturers and their NEMA lineups (reference)
-  probes.json            probe/sensor definitions
-  machines.json          8 prebuilt machines a changer fits (imported, not yet used)
-  can_adapters.json      USB-to-CAN adapters
-  thermistors.json       bed and hotend thermistors
+  thermistors.json       bed thermistors
   mains.json             wall supplies
+  toolheads.json         the source repository's toolhead boards (engine only)
+  toolhead_designs.json  the source repository's designs and credits (engine only)
+  toolhead_components.json  extruder, hotend, motor, fan and RGB values (engine only)
+  probes.json            the source repository's probe types (engine only)
+  can_adapters.json      USB-to-CAN adapters (engine only)
 schemas/                 generated JSON schemas, one per catalog
 tools/                   import_catalog, corpus_check, build_compat, gen_schemas,
                          check_sources, sync_docs, klipper_dicts, accel_check,
@@ -636,12 +537,13 @@ docs/
   data/, corexycfg/      runtime copy of the catalogs and generator, kept in sync
                          by tests/test_web_form.py
   styles.css             mobile layout
+  CUSTOM_BUILD.md        build a custom printer: what you supply, what to measure
+  FIELD_GUIDE.md         every question, answer by answer
   RESEARCH.md            sources, firmware matrix, risks
   DATA_MODEL.md          schema and extension guide
   HOST_SETUP.md          installation and commissioning guide
-  HARDWARE.md            generated hardware page: printers, boards, firmware,
-                         toolheads, adapters, probes, designs, components
-tests/                   pytest suite, golden bundles and Playwright browser tests
+  HARDWARE.md            generated hardware page
+tests/                   unit suite, golden bundles and Playwright browser tests
 .github/workflows/
   test.yml               cross-platform suite (Linux, ARM, macOS, Windows)
   browser-tests.yml      Playwright: desktop Chromium, iPhone WebKit, Android
@@ -661,53 +563,51 @@ README.md, LICENSE, .gitignore
 
 | Link | What it contains / when to use it |
 | --- | --- |
-| [`data/printers.json`](data/printers.json) | Printer families, revisions and per-size X/Y/Z geometry tables. Edit to add a printer or preset. |
-| [`data/boards.json`](data/boards.json) | Mainboard pin maps, firmware options, variants and CAN capability. Edit to add a mainboard. |
-| [`data/toolheads.json`](data/toolheads.json) | Toolhead electronics pin maps, drivers and connection modes. |
-| [`data/toolhead_designs.json`](data/toolhead_designs.json) | Mechanical designs with designer links, licences and typical BOM notes. |
-| [`data/toolhead_components.json`](data/toolhead_components.json) | Extruder/hotend/motor/part-cooling fan/hotend fan/RGB starting values with sources. |
-| [`data/probes.json`](data/probes.json) | Probe definitions, section names, offsets and sources. |
-| [`data/can_adapters.json`](data/can_adapters.json) | USB-to-CAN adapters for mainboards without native CAN. |
-| [`docs/RESEARCH.md`](docs/RESEARCH.md) | Where every value came from: upstream URLs, firmware matrix, compatibility risks. |
-| [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and instructions for adding hardware. |
-| [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) | End-to-end host, firmware, CAN, calibration and first-print guide. |
-| [`docs/HARDWARE.md`](docs/HARDWARE.md) | Generated hardware reference: printers and bed sizes, mainboards with every firmware option and AWD support, toolhead boards and their firmware, the board x toolhead matrix, USB-to-CAN adapters, probes and homing, all toolhead designs with their extruder/hotend options, the mechanical components, the motor vendors and their lineups, each mainboard's first source, and the date of the last weekly source check. Regenerate with `python tools/build_compat.py`. |
-| [`reference/`](reference/) | Downloaded upstream configs (Klipper, Voron Design, BTT, Mellow, LDO, FYSETC). Reference only — do not hand-edit. |
-| [`tests/`](tests/) | Unit, compatibility, probe, homing and variables-audit tests (every flag, data key and manifest field); run with `python3 -m pytest tests -q`. |
-| [`.github/workflows/generate.yml`](.github/workflows/generate.yml) | GitHub Actions form that runs the generator from a browser/iOS and uploads the bundle as an artifact. |
-| [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json) | Codespaces Python environment for running the CLI interactively in a browser. |
-| [`docs/index.html`](docs/index.html) | Guided step-by-step web form that runs the generator in your browser with Pyodide. |
-| [`LICENSE`](LICENSE) | GPL-3.0 licence for this repository. |
+| [`docs/CUSTOM_BUILD.md`](docs/CUSTOM_BUILD.md) | Build a custom printer: the dock row, what to measure, what the generator needs |
+| [`data/printers.json`](data/printers.json) | Frame families, revisions and per-size X/Y/Z geometry tables |
+| [`data/boards.json`](data/boards.json) | Mainboard pin maps, firmware options, variants and CAN capability |
+| [`data/machines.json`](data/machines.json) | Prebuilt machines a changer fits, with size and provenance |
+| [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md) | Every question in the form, explained |
+| [`docs/RESEARCH.md`](docs/RESEARCH.md) | Where every value came from: upstream URLs, firmware matrix, risks |
+| [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) | Field-by-field schema and instructions for adding hardware |
+| [`docs/HOST_SETUP.md`](docs/HOST_SETUP.md) | End-to-end host, firmware, CAN, calibration and first-print guide |
+| [`docs/HARDWARE.md`](docs/HARDWARE.md) | Generated hardware reference for the catalogs, including the source repository's parts. Regenerate with `python tools/build_compat.py` |
+| [`reference/`](reference/) | Downloaded upstream configs (Klipper, Voron Design, BTT, Mellow, LDO, FYSETC). Reference only — do not hand-edit |
+| [`tests/`](tests/) | Unit suite, golden bundles and browser tests; run with `python -m unittest discover -s tests -t tests` |
+| [`.github/workflows/generate.yml`](.github/workflows/generate.yml) | GitHub Actions form that runs the generator from a browser/iOS and uploads the bundle as an artifact |
+| [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json) | Codespaces Python environment for running the CLI interactively in a browser |
+| [`docs/index.html`](docs/index.html) | Guided step-by-step web form that runs the generator in your browser with Pyodide |
+| [`LICENSE`](LICENSE) | GPL-3.0 licence for this repository |
 
 ## Things to confirm on your machine
 
-- MCU serials/CAN UUIDs and the real Z-endstop XY location
-- DIAG pins and StallGuard thresholds if XY sensorless homing is selected
-- Thermistor types not supplied by a selected hotend
-- Probe mount offsets and trigger height
-- Extruder and Z rotation distances, PID values
-- Input-shaper frequencies and pressure advance
-- Second part-cooling fan wiring where the design has two fans
-- Toolhead endstop pins, which are emitted as commented alternatives
+- The mainboard MCU serial, or its CAN UUID
+- The bed thermistor type
+- The real Z-endstop X/Y position if you fitted a physical switch
+- DIAG pins and StallGuard thresholds if X/Y home by motor stall
+- Rotation distances, PID values and pressure advance
+- Input-shaper frequencies
+- The dock row position and the clearance to each dock
+- Every pin the package uses
 
-These depend on the physical build and wiring. The generator does not guess them,
-and structural validation cannot replace on-printer checks.
+These depend on the physical build and wiring. The generator does not guess
+them, and structural validation cannot replace on-printer checks.
 
 ## Recognition
 
 Credit and thanks go to:
 
-- [Voron Design](https://github.com/VoronDesign) for the original CoreXY printer
-  designs, configuration templates and mechanical toolheads that underpin the
-  flying-gantry and moving-bed families supported here.
-- [Klipper](https://www.klipper3d.org/) for the firmware and its example/sample
+- [Voron Design](https://github.com/VoronDesign) for the CoreXY printer designs
+  and configuration templates behind the flying-gantry and moving-bed families.
+- [Klipper](https://www.klipper3d.org/) for the firmware and its example
   configuration files.
-- Every toolhead designer linked below, and
-  [Awesome-Toolheads](https://github.com/SartorialGrunt0/Awesome-Toolheads) for
-  the curated design list.
+- [dumplinglab](https://github.com/dumplinglab/YUDX-tool-changer) for the YUDX
+  mechanical design, the CAD, the bill of materials and the assembly guide.
+- [Bondtech](https://www.bondtech.se/) for the INDX system, which the upstream
+  designer names as the inspiration for this changer.
 
-This project does not redistribute their CAD or STL files. Follow each link for
-models, BOMs and licence terms.
+This project does not redistribute CAD or STL files. Follow each link for
+models, bills of materials and licence terms.
 
 ## Toolhead design credits
 
@@ -762,9 +662,10 @@ models, BOMs and licence terms.
 | Yavoth | chirpy2605 | [project](https://github.com/chirpy2605/voron/blob/main/V0/Yavoth) | see project |
 <!-- END GENERATED: toolhead-credits -->
 
-Component starting values and their sources are in
-[`data/toolhead_components.json`](data/toolhead_components.json). Verify all values
-against your specific parts and calibrate on the printer.
+The source repository's component starting values stay in
+[`data/toolhead_components.json`](data/toolhead_components.json) for the engine.
+They do not describe the YUDX parts: the package supplies those. Verify every
+value against the part you fitted and calibrate on the printer.
 
 ## Full source and credit index
 

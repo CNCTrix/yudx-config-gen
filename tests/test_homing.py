@@ -18,7 +18,7 @@ class HomingTests(unittest.TestCase):
         cls.today = "2026-11-28"
 
     def select(self, **overrides):
-        args = build_parser().parse_args([
+        args = build_parser().parse_args(["--changer", "none", 
             "--printer", "flying_gantry", "--bed", "300", "--board", "octopus_v1_1",
         ])
         for key, value in overrides.items():
