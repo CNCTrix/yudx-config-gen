@@ -1,6 +1,27 @@
-# corexy-klipper-config-gen
+# yudx-config-gen
 
-**[Open the setup form](https://cnctrix.github.io/corexy-klipper-config-gen/)** — works on iPhone, Android, Chromebook, Windows, Mac and Linux.
+Config generator for the YUDX 8-tool changer: it writes the machine side of a
+Klipper config with the changer's boards and docks already in place.
+
+**Status: derived, not yet adapted.** This repository starts as a copy of
+[`CNCTrix/corexy-klipper-config-gen`](https://github.com/CNCTrix/corexy-klipper-config-gen)
+at `8699f0f`, with its history and its GPL-3.0 licence. Until the adaptation
+lands it still generates the single-toolhead config that repository makes; the
+work list is in [`PROGRESS.md`](PROGRESS.md). No setup form is published for
+this repository yet.
+
+Where it is going:
+
+- **The printer side stays:** mainboards and pins, firmware options, geometry,
+  frame checks, the questionnaire and the catalogs behind them.
+- **The toolhead side becomes the changer:** eight hotends on one extruder, the
+  Pulsar3D Hydra or four Mellow Fly Micro 4 boards, the Mellow Fly Tool-Lite CAN
+  on the carriage, the Omron D2F-01 probe, the docks and the dock row.
+- **Monolith joins CoreXY** as a kinematics.
+- **Shapes:** flying gantry (AB or AWD), or fixed gantry with a rising bed and 2,
+  3 or 4 Z motors.
+
+The sections below describe the generator this repository started from.
 
 It asks a few simple questions and gives you four files to copy onto your printer,
 plus an optional separate file of essential start macros. You do not need to understand Klipper to use it.

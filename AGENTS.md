@@ -9,10 +9,11 @@ checkout under `G:\Projects`. The shared set is `AGENTS-TEMPLATE.md` in
 
 ## 1. Work only in the GitHub repository
 
-- This project lives in its GitHub repository
-  (`CNCTrix/corexy-klipper-config-gen`) and in its single local clone
-  `G:\Projects\corexy-klipper-config-gen`. The duplicate `voron-config-gen`
-  clone was deleted on 2026-12-07, so do not look for it.
+- This project lives in its GitHub repository (`CNCTrix/yudx-config-gen`) and in
+  its single local clone `G:\Projects\yudx-config-gen`. It was copied from
+  `CNCTrix/corexy-klipper-config-gen` at `8699f0f` with history and licence; that
+  repository stays the single-toolhead generator and is read, never edited, from
+  here.
   Every project on this PC lives under `G:\Projects\`; use the session's
   checkout there.
 - Never reference, look for, create or edit machine-specific paths outside
