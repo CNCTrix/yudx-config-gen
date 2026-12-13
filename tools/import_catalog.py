@@ -30,12 +30,13 @@ Per machine, this keeps only what the generator can act on or display:
 
 Relevance filter
 ----------------
-The catalog carries 101 machines, and most of them cannot take a YUDX changer:
-a bed-slinger has no fixed frame to hang eight docks on. Only records the two
-templates here can express are imported -- a CoreXY gantry with 2, 3 or 4 Z
-motors. That is a mechanical limit, not a quality judgement: a cantilever bed on
-one Z motor cannot take the dock row or the four-point gantry level. ``--all``
-imports every record unchanged.
+The catalog carries 101 machines, and most of them cannot take a YUDX changer.
+A bed that moves in X and Y has no fixed frame for the dock row. A CoreXY gantry
+does, whatever its Z count, so the filter is motion and size only: CoreXY, and
+at least 280 mm of X travel. The package states that number
+(``docs/start.md``): eight docks at 40 mm pitch reach 280 mm past the first
+dock. A narrower machine can still run fewer tools, but it cannot hold the
+row, so it is not imported here. ``--all`` imports every record unchanged.
 
 Deliberate non-mapping: pin maps, board ids and per-revision labels are *not*
 turned into generator profiles. Doing so would claim these machines are
@@ -63,7 +64,8 @@ SCHEMA_VERSION = 1
 DESCRIPTION = (
     "Prebuilt Klipper machines imported from the klipper-machine-catalog "
     "records, limited to the ones a YUDX changer can fit: a CoreXY gantry with "
-    "2, 3 or 4 Z motors. Maker, model, kinematics, motor counts, build volume, "
+    "at least 280 mm of X travel for the eight-dock row. Maker, model, "
+    "kinematics, motor counts, build volume, "
     "Klipper status and provenance. Machine records are kept separate from the "
     "parametric templates in printers.json: a template supplies motion defaults "
     "and 250/300/350 geometry for a kinematics family, while a machine names one "
@@ -71,10 +73,12 @@ DESCRIPTION = (
     "catalog; this file only reports whether a pin map exists."
 )
 
-# What the two templates here can express. A changer of eight hotends needs a
-# fixed CoreXY frame for the dock row and a bed on 2 to 4 motors.
+# A changer of eight hotends needs a fixed CoreXY frame for the dock row, and
+# 280 mm of X travel: eight docks at 40 mm pitch reach that far past the first
+# dock (yudx-klipper docs/start.md). The Z count does not matter -- the docks
+# bolt to the frame, not to the bed.
 RELEVANT_KINEMATICS = {"corexy"}
-RELEVANT_Z_MOTORS = {2, 3, 4}
+MIN_X_TRAVEL_MM = 280
 
 SOURCE_FIELDS = (
     "id",
@@ -187,7 +191,7 @@ def is_relevant(record: dict) -> bool:
     """True when a YUDX changer can be fitted to this machine's motion system."""
     return (
         record["kinematics"] in RELEVANT_KINEMATICS
-        and record["z_motors"] in RELEVANT_Z_MOTORS
+        and record["build_volume_mm"]["x"] >= MIN_X_TRAVEL_MM
     )
 
 

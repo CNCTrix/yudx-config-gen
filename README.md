@@ -37,10 +37,11 @@ plus an optional separate file of essential start macros. You do not need to und
 - 250/300/350 mm bed presets or any custom size
 - Eighteen mainboards, twenty-four toolhead electronics boards, 46 mechanical toolhead designs
 - Eight probe types, including BLTouch, Beacon, Cartographer, no-probe and stall homing
-- A 5-machine catalog in `data/machines.json` (Voron 2.4 350, Voron Trident 350,
-  Sovol SV08 and two Two Trees Sapphire Plus) with boards and pin maps, imported
-  from the catalog repository. Only machines a changer can fit are imported: a
-  CoreXY gantry with 2, 3 or 4 Z motors. It is data today, not yet a generation path
+- An 8-machine catalog in `data/machines.json` (Voron 2.4 350, Voron Trident 350,
+  Sovol SV08, two Two Trees Sapphire Plus and three Tronxy X5) with boards and
+  pin maps, imported from the catalog repository. Only machines a changer can fit
+  are imported: a CoreXY gantry with at least 280 mm of X travel, the length of
+  the eight-dock row. It is data today, not yet a generation path
 - Full details are in the sections below and in [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
 
 ## Using it from a phone vs a computer
@@ -175,8 +176,8 @@ Before anything is called ready, GitHub runs:
   Klipper merges (duplicate sections)
 - **Machine catalog** — `tools/import_catalog.py --check` fails when
   `data/machines.json` drifts from the catalog repository. The import keeps only
-  the machines a changer can fit: a CoreXY gantry with 2, 3 or 4 Z motors
-  (`--all` keeps every record)
+  the machines a changer can fit: a CoreXY gantry with at least 280 mm of X
+  travel for the dock row (`--all` keeps every record)
 - **Browser tests** — the form served exactly like GitHub Pages, in desktop Chromium, iPhone/WebKit and Android/Pixel emulation
 - **Cross-platform tests** — Ubuntu, Ubuntu ARM, macOS and Windows
 - **Live smoke test** — checks every deployed file on the real Pages URL returns HTTP 200 after each deployment
@@ -603,7 +604,7 @@ data/
   motion_motors.json     X/Y/Z stepper motors and their rated currents
   motor_vendors.json     motor manufacturers and their NEMA lineups (reference)
   probes.json            probe/sensor definitions
-  machines.json          5 prebuilt machines a changer fits (imported, not yet used)
+  machines.json          8 prebuilt machines a changer fits (imported, not yet used)
   can_adapters.json      USB-to-CAN adapters
   thermistors.json       bed and hotend thermistors
   mains.json             wall supplies

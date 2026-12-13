@@ -16,12 +16,14 @@ exact next step. No hardware has been tested here; never say it has.
 ## Done in this clone
 
 - 2026-12-13: the machine catalog is filtered (user: remove the profiles the
-design cannot use). `tools/import_catalog.py` now keeps only a CoreXY gantry with
-2, 3 or 4 Z motors, the two shapes this repository generates; `--all` imports
-everything again. `data/machines.json` went from 101 records to 5: Voron 2.4 350,
-Voron Trident 350, Sovol SV08 and the two Two Trees Sapphire Plus. The 90
-bed-slingers and the single-Z CoreXY machines are gone. The tests pin the 5 and
-add a case for a dropped record.
+design cannot use, then: keep any CoreXY with the size for the row).
+`tools/import_catalog.py` keeps a CoreXY gantry with at least 280 mm of X
+travel, the package's row length for eight 40 mm docks; the Z count is ignored
+because the docks bolt to the frame. `--all` imports everything again.
+`data/machines.json` went from 101 records to 8: Voron 2.4 350, Voron Trident
+350, Sovol SV08, two Two Trees Sapphire Plus (300 mm) and three Tronxy X5 (X5S,
+X5SA Pro, X5SA V6, one Z motor each). The tests pin the 8, the 280 mm limit and
+a single-Z kept record.
 - 2026-12-13: the repository's own name everywhere it describes itself: the
   Pages URL, the Actions and Codespaces links, `docs/HOST_SETUP.md`, the
   knowledge file, the live-site workflow, the add-hardware skill, the source

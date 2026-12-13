@@ -99,9 +99,11 @@ class SourceAgreementTests(unittest.TestCase):
             by_status[machine["klipper_status"]] = by_status.get(machine["klipper_status"], 0) + 1
             by_kinematics[machine["kinematics"]] = by_kinematics.get(machine["kinematics"], 0) + 1
 
-        self.assertEqual(len(machines), 5)
-        self.assertEqual(by_status, {"stock-board-capable": 2, "open": 3})
-        self.assertEqual(by_kinematics, {"corexy": 5})
+        self.assertEqual(len(machines), 8)
+        self.assertEqual(by_status, {"stock-board-capable": 5, "open": 3})
+        self.assertEqual(by_kinematics, {"corexy": 8})
+        # The single-Z CoreXY machines are kept: the docks bolt to the frame.
+        self.assertEqual(sorted(m["z_motors"] for m in machines), [1, 1, 1, 2, 2, 3, 4, 4])
 
     def test_the_committed_file_is_exactly_what_the_importer_produces(self):
         expected = render(build_document(DEFAULT_CATALOG))
@@ -129,7 +131,7 @@ class ImporterRuleTests(unittest.TestCase):
             "kinematics": "corexy",
             "xy_motors": 2,
             "z_motors": 2,
-            "build_volume_mm": {"x": 200, "y": 200, "z": 200},
+            "build_volume_mm": {"x": 300, "y": 300, "z": 300},
             "klipper_status": "open",
             "revisions": [
                 {
@@ -182,10 +184,13 @@ class ImporterRuleTests(unittest.TestCase):
     def test_a_machine_a_changer_cannot_fit_is_dropped(self):
         # A bed-slinger has no fixed frame for the dock row.
         bed_slinger = self._record(id="bedslinger", kinematics="cartesian")
-        cantilever = self._record(id="cantilever", z_motors=1)
+        # Eight 40 mm docks need 280 mm of X; this one is narrower.
+        narrow = self._record(
+            id="narrow", build_volume_mm={"x": 260, "y": 260, "z": 300}
+        )
         with tempfile.TemporaryDirectory() as tmp:
             catalog = Path(tmp)
-            for record in (bed_slinger, cantilever, self._record()):
+            for record in (bed_slinger, narrow, self._record()):
                 (catalog / f"{record['id']}.json").write_text(
                     json.dumps(record), encoding="utf-8"
                 )
@@ -194,6 +199,34 @@ class ImporterRuleTests(unittest.TestCase):
         self.assertEqual([m["id"] for m in kept["machines"]], ["test-machine"])
         self.assertEqual(len(everything["machines"]), 3)
         self.assertEqual(kept["description"], everything["description"])
+
+    def test_the_x_travel_limit_is_280_mm(self):
+        at_limit = self._record(
+            id="at-limit", build_volume_mm={"x": 280, "y": 250, "z": 300}
+        )
+        under = self._record(
+            id="under", build_volume_mm={"x": 279.5, "y": 300, "z": 300}
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog = Path(tmp)
+            for record in (at_limit, under):
+                (catalog / f"{record['id']}.json").write_text(
+                    json.dumps(record), encoding="utf-8"
+                )
+            kept = build_document(catalog)
+        self.assertEqual([m["id"] for m in kept["machines"]], ["at-limit"])
+
+    def test_a_single_z_corexy_is_kept(self):
+        single_z = self._record(
+            id="single-z", z_motors=1, build_volume_mm={"x": 330, "y": 310, "z": 400}
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog = Path(tmp)
+            (catalog / "single-z.json").write_text(
+                json.dumps(single_z), encoding="utf-8"
+            )
+            kept = build_document(catalog)
+        self.assertEqual([m["id"] for m in kept["machines"]], ["single-z"])
 
 
 if __name__ == "__main__":
