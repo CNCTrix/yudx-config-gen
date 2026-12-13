@@ -6,7 +6,6 @@ from copy import deepcopy
 from datetime import date
 from typing import Any
 
-from .changer import render_changer
 from .model import (
     Selection,
     class_h_allowance_c,
@@ -560,7 +559,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
     )
     for name in stepper_names:
         if name == "e" and sel.changer:
-            # The changer writes [extruder] and [extruder1]..[extruderN] itself.
+            # The yudx package writes [extruder] and [extruder1]..[extruder7].
             continue
         if name == "e":
             out.extend([
@@ -762,17 +761,6 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "heater_temp: 50.0",
             "",
         ])
-    if sel.changer:
-        out.extend(
-            render_changer(
-                selection=sel,
-                changer=sel.changer,
-                hotend_cfg=hotend_cfg,
-                mainboard_pins=e_pins,
-                part_fan_pin=fan_pin,
-                hotend_fan_pin=hotend_fan_pin,
-            )
-        )
     if not th and pins.get("controller_fan_pin"):
         out.extend([
             "[heater_fan controller_fan]",
@@ -929,6 +917,16 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         f"    G0 X{geometry['park'][0]} Y{geometry['park'][1]} Z20 F6000",
         "",
     ])
+    if sel.changer:
+        changer = sel.changer
+        out.extend([
+            "",
+            "# The changer package: rear heater boards, the carriage board, the eight",
+            "# hotends on one extruder, the dock fans, the Omron probe and the T0..T7",
+            "# macros. Copy its toolchanger/ folder next to printer.cfg:",
+            f"#   {changer['url']}",
+            f"[include {changer['include']}]",
+        ])
     if sel.starters:
         out.extend([
             "",

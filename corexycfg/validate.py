@@ -201,6 +201,10 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
     report.errors.extend(errors)
 
     required = set(REQUIRED_SECTIONS)
+    if selection is not None and selection.changer:
+        # [extruder], [fan] and [probe] come from the changer package's own
+        # files, which printer.cfg includes.
+        required -= {"extruder", "fan"}
     if selection is not None and selection.xy_drive == "awd":
         # Klipper's generic Cartesian kinematics names the rails after carriages,
         # so there are no [stepper_x]/[stepper_y]/[stepper_z] sections.
@@ -228,6 +232,7 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
             missing.add(f"mcu {selection.toolhead_mcu}")
         if (
             selection.probe
+            and not selection.changer
             and selection.probe["section"] not in ("none", "sensorless")
             and selection.probe["section"] not in sections
         ):
@@ -287,7 +292,9 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
                 continue
             provider = value[: -len(":virtual_endstop")]
             if provider == "probe":
-                if not any(
+                # The changer package supplies [probe] in its own file.
+                changer_probe = selection is not None and selection.changer
+                if not changer_probe and not any(
                     name in sections
                     for name in ("probe", "bltouch", "beacon", "cartographer")
                 ):

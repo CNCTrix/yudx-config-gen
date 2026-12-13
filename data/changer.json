@@ -1,89 +1,14 @@
 {
   "schema_version": 1,
-  "description": "YUDX 8-tool changer hardware: the rear heater board set, the carriage board and the nozzle probe. Pin maps are copied from CNCTrix/yudx-klipper, where they were checked against the vendor pages; nothing here was measured on a machine.",
-  "extruder": {
-    "rotation_distance": "10.0",
-    "gear_ratio": "46:10, 21:24",
-    "microsteps": "32",
-    "source": "CNCTrix/yudx-klipper toolchanger/tool_0.cfg: the one shared extruder of the YUDX toolhead. Calibrate rotation_distance on the machine."
-  },
-  "probe": {
-    "id": "omron_d2f_01",
-    "name": "Omron D2F-01",
-    "wiring": "normally closed: the switch opens when the nozzle presses it, so the input needs a pull-up and no inversion",
-    "settings": {
-      "speed": "5.0",
-      "samples": "3",
-      "samples_result": "median",
-      "sample_retract_dist": "2.0",
-      "samples_tolerance": "0.05",
-      "samples_tolerance_retries": "5"
-    },
-    "source": "CNCTrix/yudx-klipper toolchanger/00_config.cfg"
-  },
-  "heater_boards": [
+  "description": "The YUDX 8-tool changer package. Its MCUs, eight hotends on one shared extruder, dock fans, Omron probe and tool macros live in CNCTrix/yudx-klipper; this file records the package this generator includes, so the two never define the same section twice.",
+  "changers": [
     {
-      "id": "hydra",
-      "name": "Pulsar3D Hydra",
-      "mcu": "Hydra",
-      "boards": 1,
-      "hotends_per_board": 8,
-      "heaters": 8,
-      "controller_fan": {
-        "section": "controller_fan hydra_fan",
-        "pin": "PB10",
-        "heater": "the heater board's own cooling fan"
-      },
-      "pins": {
-        "heater": ["PE9", "PE11", "PE13", "PE14", "PD12", "PD13", "PD14", "PD15"],
-        "thermistor": ["PA0", "PA1", "PA2", "PA3", "PA4", "PA5", "PA6", "PA7"],
-        "dock_fan": ["PC9", "PC8", "PC7", "PC6", "PA15", "PB3", "PB15", "PB14"]
-      },
-      "source": "Pulsar3D's Hydra_example.cfg revision 1.2, as carried by CNCTrix/yudx-klipper toolchanger/tool_0.cfg to tool_7.cfg",
-      "notes": "All eight heater outputs share one 5 A fuse at 24 V, about 120 W. Two 48 W heaters may ramp at once; three would exceed the fuse."
-    },
-    {
-      "id": "micro4",
-      "name": "4 x Mellow Fly Micro 4",
-      "mcu_prefix": "HOTEND",
-      "boards": 4,
-      "hotends_per_board": 2,
-      "heaters": 8,
-      "pins": {
-        "heater": ["gpio20", "gpio21"],
-        "thermistor": ["gpio28", "gpio29"],
-        "dock_fan": ["gpio16", "gpio17"]
-      },
-      "source": "Mellow's FLY-Micro4 pin page and firmware page, as read back into CNCTrix/yudx-klipper board-sets/mellow-micro4-x4 on 2026-12-13",
-      "notes": "Two hotends per board: the first uses HE0/TH0/FAN0, the second BED_HE/TH1/FAN1. Each board has its own fuse. No controller fan: the board cools itself from its always-on header. Dock fans are 24 V here, not 5 V."
-    }
-  ],
-  "carriages": [
-    {
-      "id": "tool-lite",
-      "name": "Mellow Fly Tool-Lite CAN",
-      "mcu": "toolhead",
-      "bus": "can",
-      "pins": {
-        "E_STEP_PIN": "gpio24",
-        "E_DIR_PIN": "gpio23",
-        "E_ENABLE_PIN": "gpio29",
-        "E_UART_PIN": "gpio25",
-        "PART_FAN_PIN": "io13",
-        "HOTEND_FAN_PIN": "io14",
-        "PROBE_PIN": "io22"
-      },
-      "source": "Mellow's TOOL-LITE-CAN pin page, as carried by CNCTrix/yudx-klipper wiring/README.md and machines/boards.json",
-      "notes": "One controllable part-cooling output, so the two blowers are wired in parallel. io22 is the probe signal on the 3.3 V BLTouch header."
-    },
-    {
-      "id": "direct",
-      "name": "wired to the mainboard",
-      "mcu": null,
-      "bus": "none",
-      "pins": {},
-      "source": "the same seven pins happen to be free on the mainboard once the stock toolhead comes off; CNCTrix/yudx-klipper calls this build A",
-      "notes": "No carriage board: the extruder, fans and probe are mainboard pins, and only the two rear heater boards are extra."
+      "id": "yudx",
+      "name": "YUDX 8-tool changer",
+      "include": "toolchanger/*.cfg",
+      "url": "https://github.com/CNCTrix/yudx-klipper",
+      "tools": 8,
+      "note": "Copy the toolchanger/ folder from that repository next to printer.cfg. It owns the rear heater boards, the carriage board, the hotends, the dock fans, the probe and the T0..T7 macros."
     }
   ]
 }

@@ -27,11 +27,13 @@ exact next step. No hardware has been tested here; never say it has.
   is written, and no starter macros are written because yudx supplies
   `PRINT_START` and `PRINT_END`. `tests/test_yudx_contract.py` holds the rules.
 - 2026-12-13: measured overlap with the package: 32 sections, all of
-  `00_config.cfg` plus `tool_0..7.cfg`, are written by both sides, so a bundle
-  must replace those files and never sit next to them. `check_conflicts.py`
-  reports them. A merged file with only `01_core`..`08_compat` has 121 sections
-  and no duplicate, but it has no `T0`..`T7` or `_VARS_Tn` macros: those are
-  inside the tool files, mixed with the hardware. That split is the open issue.
+  `00_config.cfg` plus `tool_0..7.cfg`, were written by both sides.
+  `check_conflicts.py` reported them. User decided the package owns that
+  hardware, so the changer layer here was removed the same day: `--changer`
+  now writes only the machine side and `[include toolchanger/*.cfg]`,
+  `--heater-board`, `--carriage` and `--tools` are gone (they are the
+  package's `configure.py`), and `corexycfg/changer.py` plus the hardware
+  catalogs in `data/changer.json` are deleted.
 - 2026-12-13: the changer hardware layer, first step. `--changer yudx` with
   `--heater-board hydra|micro4`, `--carriage tool-lite|direct` and `--tools 1..8`.
   It writes the rear board MCUs, `[extruder]` and `[extruder1]`..`[extruder7]`
@@ -63,11 +65,9 @@ exact next step. No hardware has been tested here; never say it has.
 |---|---|
 | Shapes | flying gantry AB or AWD; fixed gantry with a rising bed and 2, 3 or 4 Z motors |
 | Toolhead | the single-toolhead choices go: one shared extruder, eight hotends |
-| Heater board | Pulsar3D Hydra, or four Mellow Fly Micro 4 with two hotends each |
-| Carriage | Mellow Fly Tool-Lite CAN, or direct wiring to the mainboard |
-| Probe | Omron D2F-01 on the toolhead |
-| Docks | dock mount (flying gantry, fixed gantry, frame top), row origin, pitch, fit check against the build area |
-| Changer files | the `toolchanger/` files of `CNCTrix/yudx-klipper`, pinned by version |
+| Probe | Omron D2F-01 on the toolhead; the package writes it, `[stepper_z]` here homes on it |
+| Changer hardware | **not here** (13 Dec, user): the package writes the rear boards, the carriage board, the probe, the docks and the LEDs |
+| Changer files | the `toolchanger/` files of `CNCTrix/yudx-klipper`, included with `[include toolchanger/*.cfg]` |
 | Documents | `FIRMWARE.md`, `WIRING_AND_BOM.md`, `VERIFY.md` rewritten for eight tools |
 
 ## Rules that carry over
@@ -80,10 +80,17 @@ exact next step. No hardware has been tested here; never say it has.
 
 ## Exact next step
 
-The dock row: dock mount, T0 dock centre, pitch, height, the fit check against
-the build area, and the `_TOOLHEAD_CFG` values the changer macros read. Then the
-macro files themselves, pinned to a `CNCTrix/yudx-klipper` version.
+Prebuilt printer profiles (user request, 13 Dec): one entry in
+`data/printers.json` per machine that fits the changer, with its real frame, rail
+travel, bed and dock row, so a user picks their printer and gets a full bundle
+instead of typing dimensions. `data/machines.json` already holds imported
+records from `CNCTrix/klipper-machine-catalog`; `CNCTrix/sovol-sv08-stealthchanger`
+is the worked example of one machine with a changer.
 
-Not done: no dock row, no dock LEDs, no macro files, no adapter. The README still
+Open: the user offered a link to a separate "yudx-tool-changer" repository, but
+no URL arrived in the message. No such repository is on the account as of 13 Dec;
+the package is `CNCTrix/yudx-klipper`.
+
+Not done: no prebuilt profiles, no dock row, no adapter. The README still
 describes the source repository's single-toolhead generator below its opening
 note.

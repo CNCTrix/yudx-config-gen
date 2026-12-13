@@ -300,27 +300,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--changer",
         choices=("none", "yudx"),
         help=(
-            "leave out the single-toolhead parts and write the YUDX changer "
-            "instead: heater board, shared extruder, per-tool heaters and dock "
-            "fans, the Omron nozzle probe (default: none)"
+            "leave out the single-toolhead parts and include the YUDX changer "
+            "package, which owns the rear boards, the hotends, the dock fans and "
+            "the tool macros (default: none)"
         ),
-    )
-    parser.add_argument(
-        "--heater-board",
-        choices=("hydra", "micro4"),
-        help=("the rear board set: one Pulsar3D Hydra, or 4 Mellow Fly Micro 4 "
-              "with two hotends each (default: hydra)"),
-    )
-    parser.add_argument(
-        "--carriage",
-        choices=("tool-lite", "direct"),
-        help=("the carriage wiring: the Mellow Fly Tool-Lite CAN, or direct to the "
-              "mainboard (default: tool-lite)"),
-    )
-    parser.add_argument(
-        "--tools",
-        type=int,
-        help="tools on the changer, 1 to 8 (default: 8)",
     )
     parser.add_argument(
         "--z-motors",
@@ -522,9 +505,8 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "changer": (
                 {
                     "id": selection.changer["id"],
-                    "heater_board": selection.changer["heater_board"]["id"],
-                    "carriage": selection.changer["carriage"]["id"],
-                    "tools": selection.changer["tools"],
+                    "include": selection.changer["include"],
+                    "url": selection.changer["url"],
                 }
                 if selection.changer
                 else None
@@ -668,9 +650,6 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         z_motors=args.z_motors,
         xy_drive=args.xy_drive,
         changer=args.changer,
-        heater_board=args.heater_board,
-        carriage=args.carriage,
-        tools=args.tools,
         gantry_corners=args.gantry_corners,
         z_positions=args.z_positions,
         level_points=args.level_points,
@@ -943,9 +922,6 @@ def selection_from_manifest(
             frame_margin if frame_margin is not None else frame.get("margin")
         ),
         changer=(selection.get("changer") or {}).get("id"),
-        heater_board=(selection.get("changer") or {}).get("heater_board"),
-        carriage=(selection.get("changer") or {}).get("carriage"),
-        tools=(selection.get("changer") or {}).get("tools"),
     )
 
 def matrix_selections(catalog: Catalog):
@@ -1040,9 +1016,6 @@ SELECTION_FLAGS = (
     ("z_motors", "--z-motors"),
     ("xy_drive", "--xy-drive"),
     ("changer", "--changer"),
-    ("heater_board", "--heater-board"),
-    ("carriage", "--carriage"),
-    ("tools", "--tools"),
     ("z_rotation_distance", "--z-rotation-distance"),
     ("z_gear_ratio", "--z-gear-ratio"),
     ("max_velocity", "--max-velocity"),

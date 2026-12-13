@@ -409,36 +409,23 @@ CAN carries data only and USB carries data and logic power only: both still need
 
 ### The YUDX changer
 
-`--changer yudx` leaves out the single-toolhead parts and writes the changer's
-own hardware:
+`--changer yudx` leaves out the single-toolhead extruder, probe, part fan and
+hotend fan, and adds one line: `[include toolchanger/*.cfg]`.
 
-- `--heater-board hydra|micro4`: one Pulsar3D Hydra, or four Mellow Fly Micro 4
-  with two hotends each. This writes the rear board MCUs and the heater,
-  thermistor and dock-fan pins of every tool.
-- `--carriage tool-lite|direct`: the Mellow Fly Tool-Lite CAN, or the same seven
-  wires on the mainboard with no carriage board.
-- `--tools 1..8`: fewer tools write fewer heater, dock-fan and check sections.
-- The Omron D2F-01 nozzle probe, written as `pin: ^toolhead:io22` with a pull-up
-  and no inversion, because it is normally closed.
+The changer hardware is not generated here. It lives in
+[`CNCTrix/yudx-klipper`](https://github.com/CNCTrix/yudx-klipper): the rear
+heater boards (one Pulsar3D Hydra, or four Mellow Fly Micro 4), the carriage
+board, the eight hotends that share one extruder motor, the dock fans, the
+Omron D2F-01 probe and the `T0`..`T7` macros. Copy that repository's
+`toolchanger/` folder next to `printer.cfg`. The machine side here matches it:
 
-One shared extruder stepper lives on the toolhead. `[extruder]` holds its step,
-direction and enable pins and the YUDX gearing (10.0 mm, 46:10 and 21:24, 32
-microsteps). `[extruder1]`..`[extruder7]` hold only the heater and thermistor,
-because all eight tools use that one motor. `[save_variables]` is written too,
-and the bundle leaves out `PRINT_START` and `PRINT_END`, because the changer
-files supply them.
+- `[stepper_z]` homes on `probe:z_virtual_endstop`, which the package's probe
+  provides.
+- No `PRINT_START` or `PRINT_END` is written, because the package defines them.
+- No section is written twice, so Klipper loads both files.
 
-These are the sections that `toolchanger/00_config.cfg` and
-`toolchanger/tool_0.cfg`..`tool_7.cfg` of
-[`CNCTrix/yudx-klipper`](https://github.com/CNCTrix/yudx-klipper) also define. A
-generated bundle replaces those files. Do not add them as well: 32 sections
-would be defined twice and Klipper would refuse to start. The `T0`..`T7` macros
-and their variables sit in those same tool files today, so the split still has
-to be made before a generated bundle can change tools.
-
-Dock positions, nozzle offsets and dock LEDs are not written by this layer yet.
-The pins come from `data/changer.json`, copied from the yudx repository; none of
-them was measured on a machine here.
+Tool count, rear boards, dock row and dock LEDs are set in the package with its
+`configure.py`. None of the pins was measured on a machine here.
 
 ### Printer types and XY drive
 
