@@ -35,8 +35,8 @@ ALLOWLIST = Path(__file__).resolve().parent / "source_link_allowlist.json"
 URL_PREFIXES = ("http://", "https://")
 DEAD_STATUSES = {404, 410}
 USER_AGENT = (
-    "corexy-klipper-config-gen-source-check "
-    "(+https://github.com/CNCTrix/corexy-klipper-config-gen)"
+    "yudx-config-gen-source-check "
+    "(+https://github.com/CNCTrix/yudx-config-gen)"
 )
 RETRY_DELAY = 1.0
 RETRY_STATUSES = {408, 425, 429, 500, 502, 503, 504}

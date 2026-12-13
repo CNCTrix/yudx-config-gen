@@ -422,7 +422,7 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
         "# ===========================================================================",
         "# DRAFT CONFIGURATION - REVIEW EVERY SECTION BEFORE POWERING THE PRINTER",
         "# ===========================================================================",
-        f"# Generated: {generated_on} by corexy-klipper-config-gen",
+        f"# Generated: {generated_on} by yudx-config-gen",
         f"# Machine: {sel.name}",
         f"# Bed: {sel.bed}mm | Build area: {sel.build_x} x {sel.build_y} x {sel.build_z} mm",
         f"# Leveling: {sel.printer['leveling']} | Z motors: {sel.z_motors}",
@@ -511,10 +511,16 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "# For CAN variants replace serial with canbus_uuid.",
             "restart_method: command",
         ])
+    if sel.kinematics != "corexy":
+        out.extend([
+            "",
+            f"# {sel.kinematics.capitalize()} gantry: Klipper moves it as corexy, "
+            "so that is what it says below.",
+        ])
     out.extend([
         "",
         "[printer]",
-        f"kinematics: {'generic_cartesian' if awd else sel.printer['kinematics']}",
+        f"kinematics: {sel.klipper_kinematics}",
         f"max_velocity: {defaults['max_velocity']}",
         f"max_accel: {defaults['max_accel']}",
         f"max_z_velocity: {defaults['max_z_velocity']}",
@@ -941,7 +947,7 @@ def render_macros_cfg(selection: Selection, generated_on: str | None = None) -> 
     park_x, park_y = geometry["park"]
     out = [
         "# ===== Essential start macros and calibration starters - review and tune =====",
-        f"# Generated: {generated_on} by corexy-klipper-config-gen",
+        f"# Generated: {generated_on} by yudx-config-gen",
         f"# Machine: {sel.name}",
         "# printer.cfg includes this file; copy it next to printer.cfg and keep both.",
         "",

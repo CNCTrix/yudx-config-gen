@@ -56,6 +56,7 @@ RESOLVE_FLAGS = {
     "build_x": "--build-x",
     "build_y": "--build-y",
     "build_z": "--build-z",
+    "kinematics": "--kinematics",
     "starters": "--no-starters",
     "probe_id": "--probe",
     "probe_pin": "--probe-pin",

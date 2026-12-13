@@ -155,8 +155,8 @@ When asking for help, attach `printer.cfg`, `manifest.json` and the Klipper log.
 Python, filesystem or Klipper problem shows up before you flash firmware:
 
 ```bash
-git clone https://github.com/CNCTrix/corexy-klipper-config-gen.git
-cd corexy-klipper-config-gen
+git clone https://github.com/CNCTrix/yudx-config-gen.git
+cd yudx-config-gen
 bash tools/host_check.sh
 ```
 

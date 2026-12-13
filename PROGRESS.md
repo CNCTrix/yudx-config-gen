@@ -13,12 +13,26 @@ exact next step. No hardware has been tested here; never say it has.
 - Local clone `G:\Projects\yudx-config-gen`. Private on GitHub until the user
   publishes it.
 
-## Verified in this clone
+## Done in this clone
 
-- `python generate.py --list` prints the two printers and the board catalog.
-- `python -m unittest discover -s tests -t tests` runs 430 tests, OK, 8 skipped.
-- Nothing else has been run here. The engine, form and datamodel are the source
-  repository's, unmodified.
+- 2026-12-13: the repository's own name everywhere it describes itself: the
+  Pages URL, the Actions and Codespaces links, `docs/HOST_SETUP.md`, the
+  knowledge file, the live-site workflow, the add-hardware skill, the source
+  checker and the generated-file header. The source name stays only where it is
+  provenance: the credit in `README.md`, line 10 here, and `AGENTS.md`.
+- 2026-12-13: Monolith as a gantry family. `--kinematics corexy|monolith`,
+  default the printer's own. Klipper has no `monolith` value, so the config
+  says `kinematics: corexy` with a comment, and `manifest.json` records the
+  family. Four XY motors stay `generic_cartesian`. `tests/test_kinematics.py`
+  holds 6 tests.
+- `python -m unittest discover -s tests -t tests` runs 436 tests, OK, 8 skipped.
+  `python generate.py --list` prints the two printers and the board catalog.
+
+## Not verified
+
+- Nothing has been run on hardware. No Monolith printer entry exists in
+  `data/printers.json`: the family is a label a user passes, so no geometry is
+  claimed for a Monolith machine.
 
 ## What it does today
 
@@ -53,12 +67,11 @@ exact next step. No hardware has been tested here; never say it has.
 
 ## Exact next step
 
-1. Choose the names: keep `corexycfg` and `generate.py`, or move to `yudxcfg`
-   with the old import still working.
-2. Add Monolith to `corexycfg/model.py` and `corexycfg/render.py`, with a test
-   beside the two shapes that exist.
-3. Then the changer layer: heater board, carriage, probe, docks, tool count.
+The changer layer, in this order: the heater board (Pulsar3D Hydra, or four
+Mellow Fly Micro 4 with two hotends each), the carriage (Mellow Fly Tool-Lite CAN
+or direct wiring), the Omron D2F-01 probe, the dock row with its fit check, and
+the tool count. The single-toolhead choices come out as each one goes in.
 
-Not done: no Monolith, no docks, no changer files, no adapter. The README still
-describes the source repository's single-toolhead generator below its opening
-note.
+Not done: no docks, no changer files, no adapter, no Monolith catalog entry. The
+README still describes the source repository's single-toolhead generator below
+its opening note.

@@ -14,7 +14,7 @@ jobs:
       - name: Check deployed files
         run: |
           set -euo pipefail
-          base="https://cnctrix.github.io/corexy-klipper-config-gen"
+          base="https://cnctrix.github.io/yudx-config-gen"
           paths=(
             "/"
             "/index.html"
@@ -52,7 +52,7 @@ jobs:
       - name: Check data content
         run: |
           set -euo pipefail
-          base="https://cnctrix.github.io/corexy-klipper-config-gen"
+          base="https://cnctrix.github.io/yudx-config-gen"
           tmp=$(mktemp -d)
           curl -fsS "$base/data/printers.json" -o "$tmp/printers.json"
           grep -q 'flying_gantry' "$tmp/printers.json"

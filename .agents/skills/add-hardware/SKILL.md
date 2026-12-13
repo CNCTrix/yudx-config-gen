@@ -1,6 +1,6 @@
 ---
 name: add-hardware
-description: Add and verify new 3D printer mainboards, toolhead boards, probes, or mechanical components in corexy-klipper-config-gen while keeping pin parity, schema accuracy, and generated docs in sync.
+description: Add and verify new 3D printer mainboards, toolhead boards, probes, or mechanical components in yudx-config-gen while keeping pin parity, schema accuracy, and generated docs in sync.
 ---
 
 # Add hardware

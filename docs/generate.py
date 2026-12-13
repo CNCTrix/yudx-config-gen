@@ -297,6 +297,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="XY motors: ab (two) or awd (four, generic_cartesian kinematics)",
     )
     parser.add_argument(
+        "--kinematics",
+        choices=("corexy", "monolith"),
+        help=(
+            "gantry family (default: the printer's own). Klipper has no monolith "
+            "kinematics, so a Monolith gantry is written as corexy and the label "
+            "is recorded in manifest.json"
+        ),
+    )
+    parser.add_argument(
         "--z-motors",
         type=int,
         help="Z motors the bed uses: 2 or 3 on the moving-bed CoreXY, 4 on the flying gantry",
@@ -493,6 +502,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "bed_mm": selection.bed,
             "z_motors": selection.z_motors,
             "xy_drive": selection.xy_drive,
+            "kinematics": selection.kinematics,
             "build_area_mm": {
                 "x": selection.build_x,
                 "y": selection.build_y,
@@ -631,6 +641,7 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         args.bed_soak,
         z_motors=args.z_motors,
         xy_drive=args.xy_drive,
+        kinematics=args.kinematics,
         gantry_corners=args.gantry_corners,
         z_positions=args.z_positions,
         level_points=args.level_points,
@@ -902,6 +913,7 @@ def selection_from_manifest(
         frame_margin=(
             frame_margin if frame_margin is not None else frame.get("margin")
         ),
+        kinematics=selection.get("kinematics"),
     )
 
 def matrix_selections(catalog: Catalog):
@@ -995,6 +1007,7 @@ SELECTION_FLAGS = (
     ("bed_soak", "--bed-soak"),
     ("z_motors", "--z-motors"),
     ("xy_drive", "--xy-drive"),
+    ("kinematics", "--kinematics"),
     ("z_rotation_distance", "--z-rotation-distance"),
     ("z_gear_ratio", "--z-gear-ratio"),
     ("max_velocity", "--max-velocity"),

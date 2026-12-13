@@ -34,6 +34,8 @@ plus an optional separate file of essential start macros. You do not need to und
 ## What it supports
 
 - Two printer layouts: flying gantry with fixed bed, or fixed gantry with rising bed
+- Two gantry families, `corexy` and `monolith`, both written as `kinematics: corexy`
+  for Klipper, which has no `monolith` value
 - 250/300/350 mm bed presets or any custom size
 - Eighteen mainboards, twenty-four toolhead electronics boards, 46 mechanical toolhead designs
 - Eight probe types, including BLTouch, Beacon, Cartographer, no-probe and stall homing
@@ -213,12 +215,12 @@ verification and wiring.
 
 These are real links that work on iOS and Android:
 
-- **[Start the guided setup](https://cnctrix.github.io/corexy-klipper-config-gen/)** — step-by-step form, runs in your browser, downloads the bundle.
-- **[Open the GitHub Actions generator](https://github.com/CNCTrix/corexy-klipper-config-gen/actions/workflows/generate.yml)** — tap **Run workflow**, choose your options, download the artifact.
-- **[Open the advanced generator](https://github.com/CNCTrix/corexy-klipper-config-gen/actions/workflows/generate-advanced.yml)** — paste any full CLI options string.
-- **[Open Codespaces](https://github.com/CNCTrix/corexy-klipper-config-gen/codespaces)** — browser terminal with Python ready.
-- **[Field guide](https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/FIELD_GUIDE.md)** — explanations of every option.
-- **[Host setup guide](https://github.com/CNCTrix/corexy-klipper-config-gen/blob/main/docs/HOST_SETUP.md)** — what to do with the files once downloaded.
+- **The guided setup form** — `https://cnctrix.github.io/yudx-config-gen/`. It is not published yet: this repository is private, and Pages has to be turned on first.
+- **[Open the GitHub Actions generator](https://github.com/CNCTrix/yudx-config-gen/actions/workflows/generate.yml)** — tap **Run workflow**, choose your options, download the artifact.
+- **[Open the advanced generator](https://github.com/CNCTrix/yudx-config-gen/actions/workflows/generate-advanced.yml)** — paste any full CLI options string.
+- **[Open Codespaces](https://github.com/CNCTrix/yudx-config-gen/codespaces)** — browser terminal with Python ready.
+- **[Field guide](https://github.com/CNCTrix/yudx-config-gen/blob/main/docs/FIELD_GUIDE.md)** — explanations of every option.
+- **[Host setup guide](https://github.com/CNCTrix/yudx-config-gen/blob/main/docs/HOST_SETUP.md)** — what to do with the files once downloaded.
 
 ### On a computer — terminal commands
 
@@ -299,8 +301,8 @@ AWD is offered only when the chosen mainboard has second X and Y driver roles
 eight-driver board the form adds the toolhead wiring step and will not generate
 until a toolhead board is chosen.
 
-**Hosting:** GitHub Pages is configured from the `/docs` folder. Open
-`https://cnctrix.github.io/corexy-klipper-config-gen/`.
+**Hosting:** GitHub Pages is configured from the `/docs` folder. Once Pages is
+on for this repository, open `https://cnctrix.github.io/yudx-config-gen/`.
 The same folder can also be hosted on any static host (Netlify, Cloudflare
 Pages, Vercel, or a local `python -m http.server` for testing).
 
@@ -407,13 +409,19 @@ Three wiring paths are supported, chosen by whether `--toolhead` names a board:
 
 CAN carries data only and USB carries data and logic power only: both still need a power feed for the heater, fans and motors. With a toolhead board the mainboard supplies only X, Y and the Z drivers, so a five-driver board runs the moving-bed printer and a four-driver board runs it when the bed uses two Z motors (`--z-motors 2`, or the choice in step 1 of the web form). The two motors sit centre-left and centre-right, so `Z_TILT_ADJUST` corrects left/right tilt only, the bed is still levelled with a full `BED_MESH_CALIBRATE` mesh, and front/back tramming is mechanical. The choice is recorded as `wiring` in `manifest.json` (`direct`, `can` or `usb`).
 
-### Printer types and XY drive
+### Printer types, gantry family and XY drive
 
 Step 1 has one dropdown covering every combination: flying gantry with AB motors
 (two XY drivers, 4 Z) or AWD (four XY motors, 4 Z), and a fixed gantry with a moving
 bed using 4, 3 or 2 Z motors, each in AB or AWD. The CLI equivalents are `--xy-drive ab|awd` and
 `--z-motors 2|3|4`; the choice is recorded in `manifest.json` as `xy_drive` and
 `z_motors`.
+
+The gantry family is `--kinematics corexy|monolith`, by default the family the
+chosen printer already has. Klipper has no `monolith` kinematics: a Monolith
+gantry moves as CoreXY, so `printer.cfg` says `kinematics: corexy` with a comment
+naming the family, and `manifest.json` records `kinematics: monolith`. With four
+XY motors the value is `generic_cartesian` whatever the family is.
 
 AWD renders `kinematics: generic_cartesian`, so it needs Klipper **v0.14.0 or newer**,
 the first release with generic Cartesian kinematics and `[lis3dh]`; that release is
