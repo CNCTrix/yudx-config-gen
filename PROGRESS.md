@@ -15,6 +15,15 @@ exact next step. No hardware has been tested here; never say it has.
 
 ## Done in this clone
 
+- 2026-12-13: cross-check with `yudx-klipper` (user: make the two behave together).
+`tests/test_yudx_contract.py` now reads the real `../yudx-klipper/toolchanger/*.cfg`
+when that checkout is present, instead of only a hand-kept list: no generated
+section or macro may match it, the package must define `[probe]`, and the AWD
+changer bundle must share nothing either. It found no overlap for flying gantry,
+moving bed or AWD. The package side had one fault: its converter dropped an
+existing `[include toolchanger/*.cfg]` and added nothing back; that is fixed
+there (R119). 461 Python tests OK, 8 skipped.
+
 - 2026-12-13: prebuilt printers, and the changer fixed at eight hotends (user:
 leave it at the eight-hotend setup they advertise and sell; the AliExpress kit is
 the all-inclusive one, or the user self-builds from the dumplinglab BOM).
