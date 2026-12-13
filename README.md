@@ -289,8 +289,10 @@ uploaded, and custom bed/build-area values work. The first load downloads the
 Pyodide runtime, so it needs an internet connection once.
 
 The form walks through: printer → bed size → mainboard → probe →
-review → download. In Advanced mode it also asks about print-head electronics,
-toolhead parts and custom settings. Every field has a **?** button that shows a short explanation on
+review → download. Step 1 also asks about the YUDX toolchanger: choose it and the
+toolhead and probe questions give way to the package's own, and the bundle
+carries `[include toolchanger/*.cfg]`. In Advanced mode it also asks about
+print-head electronics, toolhead parts and custom settings. Every field has a **?** button that shows a short explanation on
 the same page, with a link to the full [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
 if you want more detail. The form never navigates away or loses your progress:
 the address bar always holds a link to your current choices, so a refresh, a

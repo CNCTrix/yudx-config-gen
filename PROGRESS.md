@@ -15,6 +15,19 @@ exact next step. No hardware has been tested here; never say it has.
 
 ## Done in this clone
 
+- 2026-12-13: the guided form asks about the toolchanger (user: keep the custom
+build path of the original questionnaire for people who build their own). Step 1
+now offers `none` or the YUDX changer. With the changer chosen, the toolhead
+board, mechanical toolhead and probe questions are skipped, Z homes on the
+package probe's `probe:z_virtual_endstop`, no starters are written, and the form
+passes `--changer yudx`; AWD waits for a mainboard with four XY driver slots.
+`docs/app.js` also loads `data/changer.json` so Pyodide can read it.
+`FIELD_GUIDE.md`, `chat-knowledge.json` and `README.md` explain the question;
+`tests/test_web_form.py` and a new browser test pin it. 447 Python tests OK,
+8 skipped. The new browser test passes on desktop Chromium; the Pyodide
+generation tests timed out here while loading Pyodide, so the changer bundle was
+checked with the same arguments on the CLI instead.
+
 - 2026-12-13: the machine catalog is filtered (user: remove the profiles the
 design cannot use, then: keep any CoreXY with the size for the row).
 `tools/import_catalog.py` keeps a CoreXY gantry with at least 280 mm of X
@@ -61,9 +74,11 @@ a single-Z kept record.
 
 ## What it does today
 
-- Exactly what the source makes: `generate.py` writes a single-toolhead CoreXY
-  config from `data/`, and the browser form in `docs/` runs the same code under
-  Pyodide. Nothing in it knows about a changer.
+- `generate.py` writes a machine-side CoreXY config from `data/`, for any bed
+  size and any measured frame, and the browser form in `docs/` runs the same
+  code under Pyodide. `--changer yudx` (or the form's toolchanger question)
+  leaves the toolhead, probe and fans to the package and adds
+  `[include toolchanger/*.cfg]`.
 - `corexycfg/` is the engine (`model.py`, `geometry.py`, `render.py`,
   `validate.py`), `data/` the catalogs, `tests/` the suite, `docs/` the form and
   the pages.

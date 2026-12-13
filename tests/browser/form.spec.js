@@ -210,6 +210,21 @@ test('measured frame, toolhead clearance and chamber equipment produce a fit rep
   });
 });
 
+test('the YUDX toolchanger skips the toolhead and probe questions', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.selectOption('#changer', 'yudx');
+  await page.locator('#next').click();
+  await expect(page.locator('#progress')).toContainText('Mainboard');
+  await page.locator('#next').click();
+  await expect(page.locator('#progress')).toContainText('Probe and homing');
+  await expect(page.locator('#probe')).toHaveCount(0);
+  await expect(page.locator('#step')).toContainText('probe:z_virtual_endstop');
+  await page.locator('#next').click();
+  await expect(page.locator('.review')).toContainText('YUDX 8-tool changer');
+  await expect(page.locator('.review')).not.toContainText('Toolhead design');
+});
+
 test('the machine step no longer asks for a revision', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();

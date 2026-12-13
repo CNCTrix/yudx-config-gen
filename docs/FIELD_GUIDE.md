@@ -11,6 +11,10 @@ in the form's chat helper. For full installation steps see
 
 `flying_gantry` means the gantry moves up and down while the bed stays fixed. It has four Z motors and uses `QUAD_GANTRY_LEVEL`. `moving_bed` means the gantry stays at one height and the bed rises and falls. It has two, three or four Z motors and uses `Z_TILT_ADJUST`. Choose by how your printer is built, not by brand. AWD (four XY motors) is available on both frames. Any bed size other than the 250/300/350 presets derives the leveling geometry from your dimensions, so a non-Voron frame needs no separate profile.
 
+### Toolchanger
+
+Choose **Yes — eight hotends on one extruder** when the carriage, the eight hotends, the probe and the docks come from the YUDX package ([CNCTrix/yudx-klipper](https://github.com/CNCTrix/yudx-klipper)). This generator then writes the machine side and one line, `[include toolchanger/*.cfg]`, and skips the toolhead board, the mechanical toolhead and the probe: the package owns them. Copy that repository's `toolchanger/` folder next to `printer.cfg`. The eight docks need at least 280 mm of X travel at 40 mm pitch. Choose **No** to generate the single-toolhead config as before, with every toolhead question.
+
 ### Bed size
 
 Use 250, 300 or 350 mm to keep the built-in preset tables. Any other number is a custom bed: the generator derives the QGL/Z-tilt corners, positions and points from the build dimensions and warns you to measure them against your frame. The travel limits default to the bed size, so a custom bed also gives a custom build area.

@@ -38,6 +38,19 @@ class WebFormTests(unittest.TestCase):
             "chat-knowledge.json", "helpButton", "bindHelpButtons", "data-field",
             "help-box", "custom_bed_size", "rawData", "dataFiles",
             "toolhead_designs", "toolhead_components", "advanced-mode", "activeSteps",
+            "--changer", "changerOn", "state.changer",
+        ):
+            self.assertIn(token, app)
+
+    def test_form_offers_the_yudx_toolchanger(self):
+        app = (self.site / "app.js").read_text(encoding="utf-8")
+        for token in (
+            "'yudx'",
+            "args.push('--changer', 'yudx')",
+            "data/changer.json",
+            "changer: 'changer'",
+            "toolchanger",
+            "state.toolhead = 'none'",
         ):
             self.assertIn(token, app)
 
@@ -56,7 +69,7 @@ class WebFormTests(unittest.TestCase):
             "max_z_velocity", "max_z_accel", "square_corner_velocity",
             "z_endstop_position", "bed_soak", "motion_motors",
             "bed_power", "bed_watts", "hotend_watts", "psu_voltage", "wiring",
-            "frame_fit",
+            "frame_fit", "toolchanger",
         }
         self.assertTrue(expected.issubset(ids))
         for entry in entries:

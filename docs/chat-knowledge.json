@@ -716,5 +716,22 @@
     ],
     "answer": "Optional measured check, not a frame design. Enter the frame outer or clear inner size in X, Y and Z, usable rail travel, gantry cut lengths, and each toolhead's left/right/front/back clearance from the nozzle with its fans and probe fitted. Add chamber equipment as name,wall,width,depth,height[,quantity]; a rear PTC heater or filter adds its depth to the required Y opening, a side fan adds its width, and an external CPAP blower is recorded but not counted inside. The report converts outer and inner sizes with the extrusion width, compares the opening, travel and gantry lengths with the bed and build area, checks wall length, floor/ceiling area and inner height, and writes FRAME_FIT.md. It does not generate cut lists, choose an extrusion series, lay out mounts or check airflow, heat output, the bed stack, panels or doors.",
     "link": "https://github.com/CNCTrix/yudx-config-gen/blob/main/docs/FIELD_GUIDE.md#frame-fit-check"
+  },
+  {
+    "id": "toolchanger",
+    "title": "The YUDX toolchanger",
+    "keywords": [
+      "changer",
+      "toolchanger",
+      "yudx",
+      "eight",
+      "hotends",
+      "docks",
+      "extruder",
+      "carriage",
+      "tool"
+    ],
+    "answer": "Choose Yes when the carriage, the eight hotends, the probe and the docks come from the YUDX package, CNCTrix/yudx-klipper. This generator then writes the machine side and one include line, [include toolchanger/*.cfg], and skips the toolhead board, the mechanical toolhead and the probe, because the package owns them. Copy that repository's toolchanger/ folder next to printer.cfg. The eight docks at 40 mm pitch need at least 280 mm of X travel. Choose No for the single-toolhead config with every toolhead question.",
+    "link": "https://github.com/CNCTrix/yudx-config-gen/blob/main/docs/FIELD_GUIDE.md#toolchanger"
   }
 ]

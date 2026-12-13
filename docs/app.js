@@ -16,7 +16,8 @@ let step = 0;
 const DEFAULT_MOTION_MOTOR = 'nema17_1_5';
 
 const helpMap = {
-  printer: 'printer_family', bed: 'bed_size', custom_bed_size: 'bed_size',
+  printer: 'printer_family', changer: 'toolchanger',
+  bed: 'bed_size', custom_bed_size: 'bed_size',
   build_x: 'build_area', build_y: 'build_area', build_z: 'build_area',
   board: 'mainboard', variant: 'board_variant', firmware: 'firmware',
   toolhead: 'toolhead_board', toolhead_variant: 'toolhead_variant', connection: 'connection',
@@ -306,8 +307,14 @@ function printerProfile() {
   return data.printers.find((printer) => printer.id === choice.printer) || {};
 }
 
+// The YUDX package owns the carriage board, the probe, the eight hotends and the
+// docks, so the toolhead questions do not apply while the changer is chosen.
+function changerOn() {
+  return state.changer === 'yudx';
+}
+
 const state = {
-  printer: '', bed: '300', z_motors: '3',
+  printer: '', changer: 'none', bed: '300', z_motors: '3',
   build_x: '', build_y: '', build_z: '',
   frame_outer_x: '', frame_outer_y: '', frame_inner_x: '', frame_inner_y: '',
   frame_outer_z: '', frame_inner_z: '',
@@ -383,7 +390,9 @@ function awdRequirement() {
     return `${board.name} has no second X and Y driver roles, so it cannot run AWD. Choose AB motors or a different mainboard.`;
   }
   if (label === 'toolhead board required' && state.toolhead === 'none') {
-    return `AWD on the ${board.name} uses the extruder sockets for the second X and Y motors. Choose a toolhead board in step 3.`;
+    return changerOn()
+      ? `AWD on the ${board.name} uses the extruder sockets for the second X and Y motors, and the YUDX package supplies the carriage board. Choose AB motors or a mainboard with four XY driver slots.`
+      : `AWD on the ${board.name} uses the extruder sockets for the second X and Y motors. Choose a toolhead board in step 3.`;
   }
   return '';
 }
@@ -476,6 +485,14 @@ function sanitizeState() {
   if (!board.variants.some((item) => item.id === state.variant)) state.variant = '';
   if (!board.firmware_options.some((item) => item.id === state.firmware)) state.firmware = '';
   reconcileDrive();
+  if (!['none', 'yudx'].includes(state.changer)) state.changer = 'none';
+  if (changerOn()) {
+    // The package writes the extruder, probe, fans and toolheads; Z homes on
+    // the package probe's virtual endstop.
+    state.toolhead = 'none';
+    state.design = 'none';
+    state.z_homing = 'probe';
+  }
   if (state.toolhead !== 'none' && !optionExists(data.toolheads, state.toolhead)) {
     state.toolhead = 'none';
   }
@@ -565,10 +582,12 @@ function sanitizeState() {
 }
 
 function activeSteps() {
-  if (state.advanced) return steps;
-  return awdNeedsToolhead()
-    ? [steps[0], steps[1], steps[2], steps[4], steps[5]]
-    : [steps[0], steps[1], steps[4], steps[5]];
+  const basic = state.advanced
+    ? steps
+    : (awdNeedsToolhead()
+      ? [steps[0], steps[1], steps[2], steps[4], steps[5]]
+      : [steps[0], steps[1], steps[4], steps[5]]);
+  return changerOn() ? basic.filter((item) => item !== steps[2] && item !== steps[3]) : basic;
 }
 
 const steps = [
@@ -590,6 +609,7 @@ async function boot() {
   try {
     const names = {
       printers: './data/printers.json',
+      changer: './data/changer.json',
       motionMotors: './data/motion_motors.json',
       boards: './data/boards.json',
       toolheads: './data/toolheads.json',
@@ -606,6 +626,7 @@ async function boot() {
     rawData = Object.fromEntries(entries);
     data = {
       printers: rawData.printers.printers,
+      changer: rawData.changer.changers,
       motionMotors: rawData.motionMotors.motors,
       boards: rawData.boards.boards,
       toolheads: rawData.toolheads.toolheads,
@@ -718,7 +739,7 @@ function renderMachine() {
       typicalBedWatts
         ? `Blank uses the typical ${typicalBedWatts} W for this bed size; check the heater label.`
         : 'Check the heater label; the power budget needs the real rating.')}
-    ${text('hotend_watts', 'Hotend heater rating (W)', state.hotend_watts,
+    ${changerOn() ? '' : text('hotend_watts', 'Hotend heater rating (W)', state.hotend_watts,
       'Blank assumes 100 W; check the cartridge label.')}
     ${select('bed_thermistor', 'Bed thermistor',
       [['', 'Leave the placeholder to fill in']].concat(
@@ -797,6 +818,12 @@ function renderMachine() {
       <h2>1. Your printer</h2>
       ${select('printer', 'Which kind of printer do you have?', familyOptions, state.printer)}
       <p class="hint">Flying gantry: the gantry moves up and down while the bed stays fixed (four Z motors, QGL). Fixed gantry, moving bed: the bed rises and falls (two, three or four Z motors, Z tilt). AWD uses four XY motors on either frame.</p>
+      ${select('changer', 'Add the YUDX toolchanger?', [
+        ['none', 'No — one toolhead'],
+        ['yudx', 'Yes — eight hotends on one extruder'],
+      ], state.changer, changerOn()
+        ? 'The package CNCTrix/yudx-klipper writes the carriage board, the eight hotends, the probe and the docks. This generator writes the machine side and one include line, so the toolhead questions are skipped.'
+        : 'Choose the YUDX 8-tool changer when the carriage, the docks and the eight hotends come from the YUDX package.')}
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
       <h3>X, Y and Z motors</h3>
@@ -808,6 +835,13 @@ function renderMachine() {
       ${state.advanced ? advanced : '<p class="hint">Need custom travel limits? Turn on Advanced mode above.</p>'}
     </div>`;
   bind('printer', 'printer');
+  bind('changer', 'changer', () => {
+    if (changerOn()) {
+      state.toolhead = 'none';
+      state.design = 'none';
+      state.z_homing = 'probe';
+    }
+  });
   bind('bed', 'bed', () => {
     const value = $('bed').value;
     state.bed = value === 'custom' ? '' : value;
@@ -1004,6 +1038,22 @@ function renderDesign() {
 }
 
 function renderProbe() {
+  if (changerOn()) {
+    $('step').innerHTML = `
+      <div class="card">
+        <h2>5. Probe and homing</h2>
+        <p class="hint">The YUDX package fits the Omron D2F-01 probe on the toolhead and homes Z on <code>probe:z_virtual_endstop</code>. This generator writes that endstop and no <code>[probe]</code> section, so there is no probe to choose here.</p>
+        ${select('xy_homing', 'How should X and Y home?', [['endstop', 'With endstops'], ['sensorless', 'By motor stall']], state.xy_homing)}
+        ${state.advanced ? text('xy_diag_x', 'X stall pin (only for motor stall)', state.xy_diag_x) + text('xy_diag_y', 'Y stall pin (only for motor stall)', state.xy_diag_y) : ''}
+        <p class="hint">No start macros are written: the package defines PRINT_START and PRINT_END.</p>
+        <h3>Download</h3>
+        ${text('output_name', 'Name for the download', state.output_name)}
+      </div>`;
+    bind('xy_homing', 'xy_homing');
+    bind('output_name', 'output_name');
+    if (state.advanced) ['xy_diag_x', 'xy_diag_y'].forEach((key) => bind(key, key));
+    return;
+  }
   const choices = [
     ['inductive', 'Inductive / proximity probe (most common)'],
     ['bltouch', 'BLTouch or CR Touch'],
@@ -1149,21 +1199,25 @@ function renderReview() {
     'Mains': ((data.mains || []).find((m) => m.id === state.mains) || {}).label
       || `${state.mains}`,
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
-    'Toolhead wiring': state.toolhead === 'none' ? 'Traditional cable bundle' : state.toolhead,
-    'Connection': state.toolhead === 'none' ? 'n/a' : state.connection,
-    ...(state.can_adapter ? { 'CAN adapter': state.can_adapter } : {}),
-    'Toolhead design': state.design,
-    'Hotend fan': state.hotend_fan === 'default' ? 'default' : state.hotend_fan,
-    'Probe': state.probe,
+    ...(changerOn() ? { 'Toolchanger': 'YUDX 8-tool changer — machine side only' } : {
+      'Toolhead wiring': state.toolhead === 'none' ? 'Traditional cable bundle' : state.toolhead,
+      'Connection': state.toolhead === 'none' ? 'n/a' : state.connection,
+      ...(state.can_adapter ? { 'CAN adapter': state.can_adapter } : {}),
+      'Toolhead design': state.design,
+      'Hotend fan': state.hotend_fan === 'default' ? 'default' : state.hotend_fan,
+      'Probe': state.probe,
+    }),
     'XY homing': state.xy_homing,
     'Z homing': state.z_homing,
     ...(state.z_homing === 'endstop'
       ? { 'Z switch': state.z_endstop_position === 'custom'
         ? `${state.z_endstop_x},${state.z_endstop_y}` : 'Bed centre (default)' } : {}),
-    'Start macros': state.starters === 'yes'
-      ? 'Essential (essential_macros.cfg)' : 'None',
-    ...(state.starters === 'yes' && state.bed_soak
-      ? { 'Bed soak': `${state.bed_soak} s` } : {}),
+    ...(changerOn() ? { 'Start macros': 'From the YUDX package (PRINT_START, PRINT_END)' } : {
+      'Start macros': state.starters === 'yes'
+        ? 'Essential (essential_macros.cfg)' : 'None',
+      ...(state.starters === 'yes' && state.bed_soak
+        ? { 'Bed soak': `${state.bed_soak} s` } : {}),
+    }),
   }).map(([key, value]) => `<div><strong>${escapeHtml(key)}:</strong> ${escapeHtml(value || '—')}</div>`).join('');
   $('step').innerHTML = `<div class="card"><h2>Review and download</h2>${awdRequirement() ? `<p class="field-error" id="awd-requirement">${escapeHtml(awdRequirement())}</p>` : ''}<div class="review">${rows}</div>
     <p class="hint">Generation runs locally in this browser. You still need a computer to install
@@ -1204,6 +1258,7 @@ function buildArgs() {
     '--out', `out/${safeName}`,
   ];
   const add = (flag, value) => { if (value !== '' && value !== null && value !== undefined) args.push(flag, String(value)); };
+  if (changerOn()) args.push('--changer', 'yudx');
   add('--build-x', state.build_x);
   add('--build-y', state.build_y);
   add('--build-z', state.build_z);
@@ -1246,17 +1301,17 @@ function buildArgs() {
   }
   add('--variant', state.variant);
   add('--firmware', state.firmware);
-  if (state.toolhead !== 'none') {
+  if (!changerOn() && state.toolhead !== 'none') {
     args.push('--toolhead', state.toolhead);
     add('--toolhead-variant', state.toolhead_variant);
     if (state.connection !== 'auto') args.push('--connection', state.connection);
     add('--can-adapter', state.can_adapter);
   }
-  if (state.design !== 'none') args.push('--toolhead-design', state.design);
+  if (!changerOn() && state.design !== 'none') args.push('--toolhead-design', state.design);
   ['extruder', 'hotend', 'motor', 'fans', 'rgb'].forEach((key) => {
-    if (state[key] !== 'default') args.push(`--${key}`, state[key]);
+    if (!changerOn() && state[key] !== 'default') args.push(`--${key}`, state[key]);
   });
-  if (state.hotend_fan !== 'default') args.push('--hotend-fan', state.hotend_fan);
+  if (!changerOn() && state.hotend_fan !== 'default') args.push('--hotend-fan', state.hotend_fan);
   if (state.bed_power !== 'dc') args.push('--bed-power', state.bed_power);
   if (state.psu_voltage !== '24') args.push('--psu-voltage', state.psu_voltage);
   if (state.mains && state.mains !== 'na_120_60') args.push('--mains', state.mains);
@@ -1275,11 +1330,13 @@ function buildArgs() {
     if (pick === 'custom') add(`--${axis}-rated-current`, state[`rated_${axis}`]);
     else if (pick !== defaultMotionMotorId()) args.push(`--${axis}-motor`, pick);
   });
-  args.push('--probe', state.probe);
-  add('--probe-pin', state.probe_pin);
-  add('--probe-control-pin', state.probe_control_pin);
-  add('--probe-x-offset', state.probe_x_offset);
-  add('--probe-y-offset', state.probe_y_offset);
+  if (!changerOn()) {
+    args.push('--probe', state.probe);
+    add('--probe-pin', state.probe_pin);
+    add('--probe-control-pin', state.probe_control_pin);
+    add('--probe-x-offset', state.probe_x_offset);
+    add('--probe-y-offset', state.probe_y_offset);
+  }
   args.push('--xy-homing', state.xy_homing, '--z-homing', state.z_homing);
   add('--xy-diag-x', state.xy_diag_x);
   add('--xy-diag-y', state.xy_diag_y);
@@ -1287,7 +1344,9 @@ function buildArgs() {
     add('--z-endstop-x', state.z_endstop_x);
     add('--z-endstop-y', state.z_endstop_y);
   }
-  if (state.starters === 'yes') add('--bed-soak', state.bed_soak);
+  if (changerOn()) {
+    // The package writes PRINT_START and PRINT_END, so no starters here.
+  } else if (state.starters === 'yes') add('--bed-soak', state.bed_soak);
   else args.push('--no-starters');
   args.push('--explain');
   args.push('--fail-on-errors');
@@ -1321,7 +1380,8 @@ async function generate() {
         pyodide.FS.writeFile(`/generator/corexycfg/${name}`, encode(code[name]));
       }
       const dataFiles = {
-        printers: 'printers', motionMotors: 'motion_motors', boards: 'boards', toolheads: 'toolheads',
+        printers: 'printers', changer: 'changer',
+        motionMotors: 'motion_motors', boards: 'boards', toolheads: 'toolheads',
         canAdapters: 'can_adapters',
         designs: 'toolhead_designs', components: 'toolhead_components', probes: 'probes',
         mains: 'mains', thermistors: 'thermistors',
