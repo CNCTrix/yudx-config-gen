@@ -371,9 +371,13 @@ class KlipperLoadTests(unittest.TestCase):
                 if code != 0:
                     failures.append((rebuilt.slug, self.error_lines(detail)[-600:]))
         customs = (
+            # The machine side only: a changer bundle includes
+            # toolchanger/*.cfg, which the package supplies and this
+            # repository does not carry, so Klipper cannot load it here.
             (
                 "custom-geometry",
                 [
+                    "--changer", "none",
                     "--printer", "flying_gantry", "--bed", "250",
                     "--board", "octopus_v1_1", "--build-x", "200",
                     "--build-y", "260", "--build-z", "180",
@@ -382,6 +386,7 @@ class KlipperLoadTests(unittest.TestCase):
             (
                 "no-starters",
                 [
+                    "--changer", "none",
                     "--printer", "moving_bed", "--bed", "300",
                     "--board", "octopus_v1_1", "--no-starters",
                 ],
