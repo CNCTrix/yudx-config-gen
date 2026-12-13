@@ -1,14 +1,15 @@
 {
   "schema_version": 1,
-  "description": "The YUDX 8-tool changer package. Its MCUs, eight hotends on one shared extruder, dock fans, Omron probe and tool macros live in CNCTrix/yudx-klipper; this file records the package this generator includes, so the two never define the same section twice.",
+  "description": "The YUDX changer package. Its MCUs, hotends on one shared extruder, dock fans, Omron probe and tool macros live in CNCTrix/yudx-klipper; this file records the package this generator includes, so the two never define the same section twice. Eight tool files ship today; a wider frame fits more docks, and the package's configure.py takes a lower --tools count when the row is shorter.",
   "changers": [
     {
       "id": "yudx",
-      "name": "YUDX 8-tool changer",
+      "name": "YUDX changer",
       "include": "toolchanger/*.cfg",
       "url": "https://github.com/CNCTrix/yudx-klipper",
       "tools": 8,
-      "note": "Copy the toolchanger/ folder from that repository next to printer.cfg. It owns the rear heater boards, the carriage board, the hotends, the dock fans, the probe and the T0..T7 macros."
+      "dock_pitch_mm": 40,
+      "note": "Copy the toolchanger/ folder from that repository next to printer.cfg. It owns the rear heater boards, the carriage board, the hotends, the dock fans, the probe and the T0..T7 macros. Docks sit 40 mm apart, so N hotends span (N - 1) * 40 mm of X travel."
     }
   ]
 }

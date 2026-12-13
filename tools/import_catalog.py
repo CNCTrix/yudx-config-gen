@@ -33,17 +33,20 @@ Relevance filter
 The catalog carries 101 machines, and most of them cannot take a YUDX changer.
 A bed that moves in X and Y has no fixed frame for the dock row. A CoreXY gantry
 does, whatever its Z count, so the filter is motion and size only: CoreXY, and
-at least 280 mm of X travel. The package states that number
-(``docs/start.md``): eight docks at 40 mm pitch reach 280 mm past the first
-dock. A narrower machine can still run fewer tools, but it cannot hold the
-row, so it is not imported here. ``--all`` imports every record unchanged.
+at least 280 mm of X travel. The changer is an eight-hotend design, and eight
+docks at 40 mm pitch span ``(8 - 1) * 40 = 280`` mm, the number the package
+states (``yudx-klipper docs/start.md``). ``dock_row`` records that rule on every
+machine: the pitch, the eight tools and the row it needs. A narrower machine is
+not imported here. ``--all`` imports every record unchanged.
 
 Deliberate non-mapping: pin maps, board ids and per-revision labels are *not*
 turned into generator profiles. Doing so would claim these machines are
 template-equivalent to a flying-gantry or moving-bed Voron, which the catalog
-does not assert. A future step can propose a template per machine once the
-geometry (gantry corners, probe points, park position) is known per machine;
-guessing it here would generate configs that home into the wrong place.
+does not assert. Only the two machines whose own design is one of the two
+templates carry a ``profile`` (Voron 2.4 is flying gantry, Trident is moving
+bed); every other record lists its size and dock row and is generated as a
+custom build, where the user states the shape. A guessed profile would produce
+configs that home into the wrong place.
 
 The output is deterministic: machines sorted by id, keys in a fixed order, two
 space indent and a trailing newline, so ``--check`` catches any manual edit.
@@ -64,21 +67,31 @@ SCHEMA_VERSION = 1
 DESCRIPTION = (
     "Prebuilt Klipper machines imported from the klipper-machine-catalog "
     "records, limited to the ones a YUDX changer can fit: a CoreXY gantry with "
-    "at least 280 mm of X travel for the eight-dock row. Maker, model, "
-    "kinematics, motor counts, build volume, "
-    "Klipper status and provenance. Machine records are kept separate from the "
+    "at least 280 mm of X travel, the eight-dock row at 40 mm pitch. Maker, "
+    "model, kinematics, motor counts, build volume, the dock row the changer "
+    "needs, Klipper status and provenance. Machine records are kept separate from the "
     "parametric templates in printers.json: a template supplies motion defaults "
     "and 250/300/350 geometry for a kinematics family, while a machine names one "
     "vendor product. Pin maps and per-revision labels deliberately stay in the "
     "catalog; this file only reports whether a pin map exists."
 )
 
-# A changer of eight hotends needs a fixed CoreXY frame for the dock row, and
-# 280 mm of X travel: eight docks at 40 mm pitch reach that far past the first
-# dock (yudx-klipper docs/start.md). The Z count does not matter -- the docks
+# The changer holds eight hotends, its advertised count. Docks sit 40 mm apart,
+# so with the first dock on the frame the row spans (8 - 1) * 40 = 280 mm of X
+# travel (yudx-klipper docs/start.md). The Z count does not matter -- the docks
 # bolt to the frame, not to the bed.
 RELEVANT_KINEMATICS = {"corexy"}
-MIN_X_TRAVEL_MM = 280
+DOCK_PITCH_MM = 40
+TOOL_COUNT = 8
+MIN_X_TRAVEL_MM = (TOOL_COUNT - 1) * DOCK_PITCH_MM
+
+# The two machines whose own motion system is one of the templates this
+# generator writes. The catalog records build volumes and pin maps, not frame
+# measurements, so any other machine stays a custom build.
+PROFILES = {
+    "voron-24-350": {"printer": "flying_gantry", "z_motors": 4},
+    "voron-trident-350": {"printer": "moving_bed", "z_motors": 3},
+}
 
 SOURCE_FIELDS = (
     "id",
@@ -130,6 +143,15 @@ def _volume(document: dict, source: Path) -> dict:
     return axes
 
 
+def dock_row() -> dict:
+    """The dock row the eight-hotend changer needs, in millimetres."""
+    return {
+        "pitch_mm": DOCK_PITCH_MM,
+        "tools": TOOL_COUNT,
+        "row_mm": MIN_X_TRAVEL_MM,
+    }
+
+
 def machine_record(document: dict, source: Path) -> dict:
     """Return one flat machine record, or raise CatalogError with the reason."""
     for field in SOURCE_FIELDS:
@@ -163,6 +185,7 @@ def machine_record(document: dict, source: Path) -> dict:
         if isinstance(source_url, str) and source_url.strip()
     ]
 
+    volume = _volume(document, source)
     machine_id = _text(document["id"])
     maker = _text(document["maker"], "unknown maker")
     model = _text(document["model"])
@@ -177,7 +200,9 @@ def machine_record(document: dict, source: Path) -> dict:
         "kinematics": _text(document["kinematics"], "unknown"),
         "xy_motors": _count(document["xy_motors"], "xy_motors", source),
         "z_motors": _count(document["z_motors"], "z_motors", source),
-        "build_volume_mm": _volume(document, source),
+        "build_volume_mm": volume,
+        "dock_row": dock_row(),
+        "profile": PROFILES.get(machine_id),
         "klipper_status": _text(document["klipper_status"], "unknown"),
         "revision_count": len(revisions),
         "mainboards": sorted(mainboards),
@@ -191,7 +216,7 @@ def is_relevant(record: dict) -> bool:
     """True when a YUDX changer can be fitted to this machine's motion system."""
     return (
         record["kinematics"] in RELEVANT_KINEMATICS
-        and record["build_volume_mm"]["x"] >= MIN_X_TRAVEL_MM
+        and record["build_volume_mm"]["x"] >= record["dock_row"]["row_mm"]
     )
 
 

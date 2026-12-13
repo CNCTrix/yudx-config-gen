@@ -50,6 +50,41 @@
             ],
             "additionalProperties": false
           },
+          "dock_row": {
+            "type": "object",
+            "properties": {
+              "pitch_mm": {
+                "type": "integer"
+              },
+              "tools": {
+                "type": "integer"
+              },
+              "row_mm": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "pitch_mm",
+              "row_mm",
+              "tools"
+            ],
+            "additionalProperties": false
+          },
+          "profile": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "printer": {
+                "type": "string"
+              },
+              "z_motors": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          },
           "klipper_status": {
             "type": "string"
           },
@@ -77,6 +112,7 @@
         },
         "required": [
           "build_volume_mm",
+          "dock_row",
           "has_pins",
           "id",
           "kinematics",
@@ -84,6 +120,7 @@
           "mainboards",
           "maker",
           "model",
+          "profile",
           "provenance_method",
           "provenance_sources",
           "revision_count",

@@ -471,6 +471,21 @@ class Selection:
         return int(self.z_motor_count or self.printer["z_motors"])
 
     @property
+    def dock_tools(self) -> int | None:
+        """The changer's hotend count, or None with no changer."""
+        if not self.changer:
+            return None
+        return int(self.changer.get("tools") or 8)
+
+    @property
+    def dock_row_mm(self) -> float | None:
+        """X travel the whole dock row needs: (tools - 1) * pitch."""
+        if not self.changer:
+            return None
+        pitch = float(self.changer.get("dock_pitch_mm") or 40)
+        return (self.dock_tools - 1) * pitch
+
+    @property
     def klipper_kinematics(self) -> str:
         """What `[printer] kinematics:` must say for this machine.
 

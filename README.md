@@ -40,9 +40,24 @@ plus an optional separate file of essential start macros. You do not need to und
 - An 8-machine catalog in `data/machines.json` (Voron 2.4 350, Voron Trident 350,
   Sovol SV08, two Two Trees Sapphire Plus and three Tronxy X5) with boards and
   pin maps, imported from the catalog repository. Only machines a changer can fit
-  are imported: a CoreXY gantry with at least 280 mm of X travel, the length of
-  the eight-dock row. It is data today, not yet a generation path
+  are imported: a CoreXY gantry with at least 280 mm of X travel, the eight-dock
+  row. `--machine ID` starts a bundle from one. Voron 2.4 and Trident also set
+  the frame shape, because those designs are the two templates; the rest set the
+  bed size and are finished as custom builds
+- An eight-hotend changer, the count it is sold with: the docks at 40 mm pitch
+  need 280 mm of X travel, and a narrower build area is reported as a warning
 - Full details are in the sections below and in [`docs/FIELD_GUIDE.md`](docs/FIELD_GUIDE.md)
+
+## Where the changer comes from
+
+The changer holds eight hotends. Two ways to get the hardware, and both use the
+same config:
+
+- **All-inclusive kit** — the YUDX kit sold on AliExpress: <https://a.aliexpress.com/_mOCdVkR>
+- **Self-build** — the YUDX bill of materials and mechanical files: <https://github.com/dumplinglab/YUDX-tool-changer>
+
+No prices are listed here: they vary by seller and region. The changer files the
+config includes come from [`CNCTrix/yudx-klipper`](https://github.com/CNCTrix/yudx-klipper).
 
 ## Using it from a phone vs a computer
 
@@ -176,8 +191,9 @@ Before anything is called ready, GitHub runs:
   Klipper merges (duplicate sections)
 - **Machine catalog** — `tools/import_catalog.py --check` fails when
   `data/machines.json` drifts from the catalog repository. The import keeps only
-  the machines a changer can fit: a CoreXY gantry with at least 280 mm of X
-  travel for the dock row (`--all` keeps every record)
+  the machines a changer can fit: a CoreXY gantry with X travel for a row of at
+  least eight docks at 40 mm pitch (`--all` keeps every record), and every record
+  carries its own hotend count
 - **Browser tests** — the form served exactly like GitHub Pages, in desktop Chromium, iPhone/WebKit and Android/Pixel emulation
 - **Cross-platform tests** — Ubuntu, Ubuntu ARM, macOS and Windows
 - **Live smoke test** — checks every deployed file on the real Pages URL returns HTTP 200 after each deployment

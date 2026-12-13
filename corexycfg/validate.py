@@ -240,6 +240,16 @@ def validate_config(text: str, selection: Selection | None = None) -> Validation
         if selection.z_homing == "probe" and "safe_z_home" not in sections:
             # Probe homing needs a home_xy_position; a physical Z endstop homes in place.
             missing.add("safe_z_home")
+        if selection.changer:
+            row = selection.dock_row_mm
+            travel = float(selection.build_x)
+            if row is not None and travel < row:
+                report.warnings.append(
+                    f"the eight-dock row needs {row:g} mm of X travel at "
+                    f"{selection.changer.get('dock_pitch_mm')} mm pitch, but this "
+                    f"build area is {travel:g} mm; widen the frame or shorten the row "
+                    "before fitting all eight hotends"
+                )
         leveling_section = (
             "quad_gantry_level"
             if selection.printer["leveling"] == "quad_gantry_level"

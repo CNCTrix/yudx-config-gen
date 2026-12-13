@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -81,7 +82,7 @@ class MachineCatalogTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         output = result.stdout
-        header = "Machines (imported catalog, listed only - not a generation input):"
+        header = "Machines (prebuilt catalog; --machine ID starts a bundle from one):"
         self.assertIn(header, output)
         section = output.split(header, 1)[1]
         for record in self.records:
@@ -99,14 +100,72 @@ class MachineCatalogTests(unittest.TestCase):
             text=True,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        before_machines = result.stdout.split(
-            "Machines (imported catalog, listed only", 1
-        )[0]
+        before_machines = result.stdout.split("Machines (prebuilt catalog", 1)[0]
         for heading in ("Printers:", "Boards:", "Toolheads:", "Components:", "Probes:"):
             with self.subTest(heading=heading):
                 self.assertIn(heading, before_machines)
         # The machine section is last: the generation catalogs keep their shape.
-        self.assertNotIn("Machines (imported catalog", before_machines)
+        self.assertNotIn("Machines (prebuilt catalog", before_machines)
+
+
+class HotendRowTests(unittest.TestCase):
+    def test_list_reports_the_hotend_row_of_each_machine(self):
+        result = subprocess.run(
+            [sys.executable, "generate.py", "--list"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        section = result.stdout.split("Machines (", 1)[1]
+        self.assertIn("8 hotends, 280 mm row fits", section)
+        self.assertNotIn("too narrow", section)
+        # Only the two Voron designs have a generation profile.
+        self.assertEqual(section.count("profile flying_gantry"), 1)
+        self.assertEqual(section.count("profile moving_bed"), 1)
+        self.assertEqual(section.count("custom only"), 6)
+
+
+class PrebuiltMachineTests(unittest.TestCase):
+    """``--machine ID`` fills the bed, and the shape when the record has one."""
+
+    def run_generate(self, *args: str):
+        with tempfile.TemporaryDirectory() as tmp:
+            return subprocess.run(
+                [sys.executable, "generate.py", *args, "--out", tmp],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+
+    def test_a_voron_record_starts_a_bundle(self):
+        result = self.run_generate(
+            "--machine", "voron-24-350",
+            "--board", "mellow_flyboard_407zg",
+            "--changer", "yudx",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Voron 2.4 (350 mm)", result.stdout)
+        self.assertIn("8 hotends at 40 mm pitch (280 mm row)", result.stdout)
+        self.assertIn("hotends: 8 at 40 mm pitch", result.stdout)
+
+    def test_a_record_without_a_profile_asks_for_the_shape(self):
+        result = self.run_generate(
+            "--machine", "tronxy-x5s-2018",
+            "--board", "mellow_flyboard_407zg",
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("no generation profile", result.stderr)
+        self.assertIn("--printer", result.stderr)
+
+    def test_a_record_without_a_profile_uses_the_chosen_shape(self):
+        result = self.run_generate(
+            "--machine", "tronxy-x5s-2018",
+            "--printer", "moving_bed",
+            "--board", "mellow_flyboard_407zg",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("330x310x400 mm", result.stdout)
 
 
 if __name__ == "__main__":

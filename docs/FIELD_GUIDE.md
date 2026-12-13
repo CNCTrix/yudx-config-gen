@@ -13,7 +13,22 @@ in the form's chat helper. For full installation steps see
 
 ### Toolchanger
 
-Choose **Yes — eight hotends on one extruder** when the carriage, the eight hotends, the probe and the docks come from the YUDX package ([CNCTrix/yudx-klipper](https://github.com/CNCTrix/yudx-klipper)). This generator then writes the machine side and one line, `[include toolchanger/*.cfg]`, and skips the toolhead board, the mechanical toolhead and the probe: the package owns them. Copy that repository's `toolchanger/` folder next to `printer.cfg`. The eight docks need at least 280 mm of X travel at 40 mm pitch. Choose **No** to generate the single-toolhead config as before, with every toolhead question.
+Choose **Yes** when the carriage, the hotends, the probe and the docks come from the YUDX package ([CNCTrix/yudx-klipper](https://github.com/CNCTrix/yudx-klipper)). This generator then writes the machine side and one line, `[include toolchanger/*.cfg]`, and skips the toolhead board, the mechanical toolhead and the probe: the package owns them. Copy that repository's `toolchanger/` folder next to `printer.cfg`. Choose **No** to generate the single-toolhead config as before, with every toolhead question.
+
+### The eight hotends
+
+The changer holds eight hotends, the count it is sold with, and the package ships all eight tool files. Eight docks at 40 mm pitch span `(8 - 1) * 40 = 280` mm of X travel, so every machine in the catalog has at least 280 mm. A wider frame does not add a ninth dock: the design is eight. The form says whether the chosen size fits the row, and a build area below 280 mm gets a warning.
+
+The parts come two ways. Neither one changes these settings:
+
+- **All-inclusive kit.** The YUDX kit sold on AliExpress: <https://a.aliexpress.com/_mOCdVkR>
+- **Self-build.** The YUDX bill of materials and mechanical files: <https://github.com/dumplinglab/YUDX-tool-changer>
+
+This generator writes neither list. It writes the machine side; the changer files come from `CNCTrix/yudx-klipper`.
+
+### Prebuilt printers
+
+The question **Start from a prebuilt printer?** lists every machine in `data/machines.json`. Voron 2.4 (350 mm) and Voron Trident (350 mm) also set the frame shape and Z count, because those two designs are the templates. Every other record sets the bed size only, so choose the shape yourself. Choose **No** to design your own printer and type its size.
 
 ### Bed size
 

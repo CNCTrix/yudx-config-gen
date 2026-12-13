@@ -39,6 +39,9 @@ class WebFormTests(unittest.TestCase):
             "help-box", "custom_bed_size", "rawData", "dataFiles",
             "toolhead_designs", "toolhead_components", "advanced-mode", "activeSteps",
             "--changer", "changerOn", "state.changer",
+            "--machine", "state.machine", "machineRecord", "dockCapacityText",
+            "DOCK_ROW_MM",
+            "./data/machines.json", "Start from a prebuilt printer",
         ):
             self.assertIn(token, app)
 
@@ -69,7 +72,7 @@ class WebFormTests(unittest.TestCase):
             "max_z_velocity", "max_z_accel", "square_corner_velocity",
             "z_endstop_position", "bed_soak", "motion_motors",
             "bed_power", "bed_watts", "hotend_watts", "psu_voltage", "wiring",
-            "frame_fit", "toolchanger",
+            "frame_fit", "toolchanger", "hotend_count",
         }
         self.assertTrue(expected.issubset(ids))
         for entry in entries:

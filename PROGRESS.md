@@ -15,6 +15,19 @@ exact next step. No hardware has been tested here; never say it has.
 
 ## Done in this clone
 
+- 2026-12-13: prebuilt printers, and the changer fixed at eight hotends (user:
+leave it at the eight-hotend setup they advertise and sell; the AliExpress kit is
+the all-inclusive one, or the user self-builds from the dumplinglab BOM).
+`data/machines.json` records `dock_row` = 40 mm pitch, 8 tools, 280 mm row; the
+import filter is CoreXY with at least that X travel. The two Voron designs carry
+a `profile` (`flying_gantry` 4 Z, `moving_bed` 3 Z); the other six records stay
+custom builds. New `--machine ID` starts a bundle from one record. The run and
+the manifest report 8 hotends at 40 mm pitch and the 280 mm row, and a narrower
+build area now warns instead of passing silently. The form has a
+prebuilt-printer question and a Hotends row in the review. `FIELD_GUIDE.md`,
+`chat-knowledge.json` and `README.md` name both parts paths: the AliExpress kit
+and `dumplinglab/YUDX-tool-changer`. 457 Python tests OK, 8 skipped; the 46 form
+tests pass on desktop Chromium, including the new prebuilt-printer test.
 - 2026-12-13: the guided form asks about the toolchanger (user: keep the custom
 build path of the original questionnaire for people who build their own). Step 1
 now offers `none` or the YUDX changer. With the changer chosen, the toolhead

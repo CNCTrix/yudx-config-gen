@@ -69,6 +69,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--printer", help="printer id (see --list)")
     parser.add_argument("--revision", help="revision id (default: first for the printer)")
     parser.add_argument("--bed", help="bed size in mm (presets: 250, 300, 350; other values are custom)")
+    parser.add_argument(
+        "--machine",
+        help=(
+            "prebuilt machine id from data/machines.json (see --list). The record "
+            "sets the bed size from its X travel, and, when it carries a "
+            "generation profile, the frame shape and Z count"
+        ),
+    )
     parser.add_argument("--build-x", help="build area X in mm (default: bed size)")
     parser.add_argument("--build-y", help="build area Y in mm (default: bed size)")
     parser.add_argument("--build-z", help="build area Z in mm (default: family preset)")
@@ -421,14 +429,26 @@ def show_catalog(catalog: Catalog) -> None:
     print("\nMains supplies (for the AC bed parts and the PSU input):")
     for mains_id, mains in catalog.mains.items():
         print(f"  {mains_id:14} {mains['label']}")
-    print("\nMachines (imported catalog, listed only - not a generation input):")
+    print("\nMachines (prebuilt catalog; --machine ID starts a bundle from one):")
     for machine_id, machine in catalog.machines.items():
         boards = len(machine["mainboards"])
         shared = "pins" if machine["has_pins"] else "no pins"
+        volume = machine["build_volume_mm"]
+        row = machine["dock_row"]
+        size = f"{volume['x']:g}x{volume['y']:g}x{volume['z']:g}"
+        profile = (
+            f"profile {machine['profile']['printer']}"
+            if machine.get("profile") else "custom only"
+        )
+        fits = volume["x"] >= row["row_mm"]
         print(
             f"  {machine_id:36} {machine['maker']} {machine['model']}"
             f" | {machine['kinematics']}"
             f" {machine['xy_motors']}XY/{machine['z_motors']}Z"
+            f" | {size} mm"
+            f" | {row['tools']} hotends, {row['row_mm']} mm row"
+            f" {'fits' if fits else 'too narrow'}"
+            f" | {profile}"
             f" | {machine['klipper_status']}"
             f" | {boards} board{'s' if boards != 1 else ''}"
             f" | {shared}"
@@ -507,6 +527,11 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
                     "id": selection.changer["id"],
                     "include": selection.changer["include"],
                     "url": selection.changer["url"],
+                    "dock_row": {
+                        "pitch_mm": selection.changer.get("dock_pitch_mm"),
+                        "tools": selection.dock_tools,
+                        "row_mm": selection.dock_row_mm,
+                    },
                 }
                 if selection.changer
                 else None
@@ -608,6 +633,50 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
     return manifest
+
+
+def apply_machine(catalog: Catalog, args: argparse.Namespace) -> None:
+    """Fill a bundle's selection from one prebuilt machine record.
+
+    The record always supplies the bed size, because that is its own X travel.
+    Only a record with a generation profile supplies the frame shape and Z
+    count: the catalog carries build volumes and pin maps, not frame
+    measurements, so the rest stay a custom build with their own shape choice.
+    """
+    machine = catalog.machines.get(args.machine)
+    if machine is None:
+        raise ConfigError(
+            f"unknown machine {args.machine!r}; choose from "
+            f"{', '.join(catalog.machine_options())}",
+            reason="unknown-machine",
+            field="machine",
+            details={"machine": args.machine},
+        )
+    volume = machine["build_volume_mm"]
+    if args.bed is None:
+        args.bed = f"{volume['x']:g}"
+    profile = machine.get("profile") or {}
+    if args.printer is None and profile:
+        args.printer = profile["printer"]
+        if args.z_motors is None:
+            args.z_motors = profile["z_motors"]
+    if args.printer is None:
+        raise ConfigError(
+            f"{machine['maker']} {machine['model']} has no generation profile: "
+            "the catalog carries no frame measurement for it. Choose --printer "
+            "flying_gantry or moving_bed to build from its "
+            f"{volume['x']:g} mm size, or change --bed for a custom build",
+            reason="machine-profile",
+            field="machine",
+            details={"machine": machine["id"], "allowed": ["flying_gantry", "moving_bed"]},
+        )
+    row = machine["dock_row"]
+    print(
+        f"Machine: {machine['maker']} {machine['model']} - "
+        f"{volume['x']:g}x{volume['y']:g}x{volume['z']:g} mm, "
+        f"{row['tools']} hotends at {row['pitch_mm']} mm pitch "
+        f"({row['row_mm']} mm row)"
+    )
 
 
 def resolve_args(catalog: Catalog, args: argparse.Namespace):
@@ -967,6 +1036,7 @@ SELECTION_FLAGS = (
     ("printer", "--printer"),
     ("revision", "--revision"),
     ("bed", "--bed"),
+    ("machine", "--machine"),
     ("board", "--board"),
     ("variant", "--variant"),
     ("firmware", "--firmware"),
@@ -1113,6 +1183,8 @@ def main(argv: list[str] | None = None) -> int:
             if args.out == parser.get_default("out"):
                 out_dir = out_dir / selection.slug
         else:
+            if args.machine:
+                apply_machine(catalog, args)
             selection = resolve_args(catalog, args)
             out_dir = Path(args.out)
         manifest = write_bundle(selection, out_dir, generated_on)
@@ -1131,6 +1203,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  ERROR: {error}", file=sys.stderr)
     for warning in report["warnings"]:
         print(f"  warning: {warning}")
+    if selection.changer:
+        print(
+            f"  hotends: {selection.dock_tools} at "
+            f"{selection.changer.get('dock_pitch_mm')} mm pitch "
+            f"({selection.dock_row_mm:g} mm of X travel for the row)"
+        )
     print(f"  user input still required: {', '.join(report['required_input'])}")
     if args.strict:
         config = (out_dir / "printer.cfg").read_text(encoding="utf-8")

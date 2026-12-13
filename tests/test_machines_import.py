@@ -32,6 +32,8 @@ REQUIRED_KEYS = {
     "xy_motors",
     "z_motors",
     "build_volume_mm",
+    "dock_row",
+    "profile",
     "klipper_status",
     "revision_count",
     "mainboards",
@@ -78,6 +80,26 @@ class CommittedFileTests(unittest.TestCase):
         for machine in document["machines"]:
             with self.subTest(machine=machine["id"]):
                 validate(machine, schema["properties"]["machines"]["items"])
+
+    def test_every_record_states_the_eight_hotend_row(self):
+        row = {"pitch_mm": 40, "tools": 8, "row_mm": 280}
+        for machine in load_machines()["machines"]:
+            with self.subTest(machine=machine["id"]):
+                self.assertEqual(machine["dock_row"], row)
+                # The changer is eight hotends; a wider frame adds none.
+                self.assertGreaterEqual(machine["build_volume_mm"]["x"], row["row_mm"])
+
+    def test_only_the_two_voron_designs_carry_a_generation_profile(self):
+        profiled = {
+            m["id"]: m["profile"] for m in load_machines()["machines"] if m["profile"]
+        }
+        self.assertEqual(
+            profiled,
+            {
+                "voron-24-350": {"printer": "flying_gantry", "z_motors": 4},
+                "voron-trident-350": {"printer": "moving_bed", "z_motors": 3},
+            },
+        )
 
     def test_ids_are_unique_and_sorted(self):
         ids = [machine["id"] for machine in load_machines()["machines"]]
@@ -200,7 +222,7 @@ class ImporterRuleTests(unittest.TestCase):
         self.assertEqual(len(everything["machines"]), 3)
         self.assertEqual(kept["description"], everything["description"])
 
-    def test_the_x_travel_limit_is_280_mm(self):
+    def test_the_limit_is_a_row_of_eight_docks(self):
         at_limit = self._record(
             id="at-limit", build_volume_mm={"x": 280, "y": 250, "z": 300}
         )
@@ -215,6 +237,23 @@ class ImporterRuleTests(unittest.TestCase):
                 )
             kept = build_document(catalog)
         self.assertEqual([m["id"] for m in kept["machines"]], ["at-limit"])
+
+    def test_a_row_that_does_not_fit_is_not_imported(self):
+        # The eight docks span 280 mm, so 270 mm cannot hold them.
+        seven = self._record(
+            id="seven", build_volume_mm={"x": 270, "y": 300, "z": 300}
+        )
+        eight = self._record(
+            id="eight", build_volume_mm={"x": 280, "y": 300, "z": 300}
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog = Path(tmp)
+            for record in (seven, eight):
+                (catalog / f"{record['id']}.json").write_text(
+                    json.dumps(record), encoding="utf-8"
+                )
+            kept = build_document(catalog)
+        self.assertEqual([m["id"] for m in kept["machines"]], ["eight"])
 
     def test_a_single_z_corexy_is_kept(self):
         single_z = self._record(

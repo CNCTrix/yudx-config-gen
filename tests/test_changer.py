@@ -17,6 +17,7 @@ from pathlib import Path
 import generate
 from corexycfg.model import Catalog, ConfigError
 from corexycfg.render import render_printer_cfg
+from corexycfg.validate import validate_config
 
 BOARD = "mellow_flyboard_407zg"
 
@@ -85,6 +86,33 @@ class ChangerTests(unittest.TestCase):
             self.resolve(changer="other")
         self.assertEqual(caught.exception.reason, "changer")
 
+    def test_the_bundle_records_the_eight_hotend_row(self):
+        selection = self.resolve(changer="yudx")
+        self.assertEqual(selection.dock_tools, 8)
+        self.assertEqual(selection.dock_row_mm, 280)
+        self.assertIsNone(self.resolve().dock_tools)
+
+    def test_a_narrow_bed_warns_about_the_row(self):
+        selection = self.catalog.resolve(
+            "moving_bed", None, "250", BOARD, None, None, changer="yudx"
+        )
+        report = validate_config(
+            render_printer_cfg(selection, "2026-12-13"), selection
+        )
+        self.assertTrue(
+            any("eight-dock row needs 280 mm" in warning for warning in report.warnings),
+            report.warnings,
+        )
+
+    def test_a_wide_bed_has_no_row_warning(self):
+        selection = self.resolve(changer="yudx")
+        report = validate_config(
+            render_printer_cfg(selection, "2026-12-13"), selection
+        )
+        self.assertFalse(
+            any("dock row" in warning for warning in report.warnings), report.warnings
+        )
+
     def test_bundle_and_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "bundle"
@@ -102,6 +130,9 @@ class ChangerTests(unittest.TestCase):
             changer = manifest["selection"]["changer"]
             self.assertEqual(changer["id"], "yudx")
             self.assertEqual(changer["include"], "toolchanger/*.cfg")
+            self.assertEqual(
+                changer["dock_row"], {"pitch_mm": 40, "tools": 8, "row_mm": 280}
+            )
             config = (out / "printer.cfg").read_text(encoding="utf-8")
             self.assertIn("[include toolchanger/*.cfg]", config)
             # No starter file: the package brings PRINT_START and PRINT_END.

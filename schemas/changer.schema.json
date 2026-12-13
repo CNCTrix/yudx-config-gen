@@ -27,11 +27,15 @@
           "tools": {
             "type": "integer"
           },
+          "dock_pitch_mm": {
+            "type": "integer"
+          },
           "note": {
             "type": "string"
           }
         },
         "required": [
+          "dock_pitch_mm",
           "id",
           "include",
           "name",

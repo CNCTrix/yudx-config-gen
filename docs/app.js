@@ -307,14 +307,39 @@ function printerProfile() {
   return data.printers.find((printer) => printer.id === choice.printer) || {};
 }
 
-// The YUDX package owns the carriage board, the probe, the eight hotends and the
+// The YUDX package owns the carriage board, the probe, the hotends and the
 // docks, so the toolhead questions do not apply while the changer is chosen.
 function changerOn() {
   return state.changer === 'yudx';
 }
 
+// The changer is an eight-hotend design, its advertised count. Eight docks sit
+// 40 mm apart, so the row spans (8 - 1) * 40 = 280 mm of X travel.
+const DOCK_PITCH_MM = 40;
+const DOCK_TOOLS = (data.changer && data.changer[0] && data.changer[0].tools) || 8;
+const DOCK_ROW_MM = (DOCK_TOOLS - 1) * DOCK_PITCH_MM;
+
+function machineRecord(id) {
+  return (data.machines || []).find((item) => item.id === id) || null;
+}
+
+function dockFits() {
+  const width = Number(state.build_x || state.bed);
+  return Number.isFinite(width) && width > 0 ? width >= DOCK_ROW_MM : null;
+}
+
+function dockCapacityText() {
+  const fit = dockFits();
+  const width = state.build_x || state.bed;
+  if (fit === null) {
+    return `The changer has ${DOCK_TOOLS} hotends; the row needs ${DOCK_ROW_MM} mm of X travel.`;
+  }
+  return `The changer has ${DOCK_TOOLS} hotends. The row needs ${DOCK_ROW_MM} mm of X travel;`
+    + ` this machine has ${width} mm, so it ${fit ? 'fits' : 'is too narrow for all eight'}.`;
+}
+
 const state = {
-  printer: '', changer: 'none', bed: '300', z_motors: '3',
+  printer: '', machine: 'custom', changer: 'none', bed: '300', z_motors: '3',
   build_x: '', build_y: '', build_z: '',
   frame_outer_x: '', frame_outer_y: '', frame_inner_x: '', frame_inner_y: '',
   frame_outer_z: '', frame_inner_z: '',
@@ -479,6 +504,7 @@ function optionExists(options, id) {
 function sanitizeState() {
   const pick = (options, id, fallback) => (optionExists(options, id) ? id : fallback);
   state.printer = printerChoice(state.printer).id;
+  if (!machineRecord(state.machine)) state.machine = 'custom';
   if (state.bed !== '' && !/^\d+(\.\d+)?$/.test(state.bed)) state.bed = '300';
   state.board = pick(data.boards, state.board, data.boards[0].id);
   const board = data.boards.find((item) => item.id === state.board) || data.boards[0];
@@ -610,6 +636,7 @@ async function boot() {
     const names = {
       printers: './data/printers.json',
       changer: './data/changer.json',
+      machines: './data/machines.json',
       motionMotors: './data/motion_motors.json',
       boards: './data/boards.json',
       toolheads: './data/toolheads.json',
@@ -627,6 +654,7 @@ async function boot() {
     data = {
       printers: rawData.printers.printers,
       changer: rawData.changer.changers,
+      machines: rawData.machines.machines,
       motionMotors: rawData.motionMotors.motors,
       boards: rawData.boards.boards,
       toolheads: rawData.toolheads.toolheads,
@@ -671,7 +699,10 @@ function field(id, label, control, hint) {
   return `<div class="field"><label for="${id}">${escapeHtml(label)}${helpButton(id)}</label>${control}` +
     (hint ? `<p class="hint">${escapeHtml(hint)}</p>` : '') +
     `<p class="field-error" id="error-${id}" hidden></p>` +
-    `<div class="help-box" id="help-${id}" hidden></div></div>`;
+    // A question with no knowledge topic gets no empty help box, so the first
+    // `.help-box` on the page always belongs to the first `.help` button.
+    (helpMap[id] ? `<div class="help-box" id="help-${id}" hidden></div>` : '') +
+    '</div>';
 }
 
 function select(id, label, options, value, hint) {
@@ -816,14 +847,19 @@ function renderMachine() {
   $('step').innerHTML = `
     <div class="card">
       <h2>1. Your printer</h2>
+      ${select('machine', 'Start from a prebuilt printer?', [
+        ['custom', 'No — I design my own'],
+        ...(data.machines || []).map((item) => [item.id,
+          `${item.maker} ${item.model} — ${item.build_volume_mm.x} mm X, ${item.dock_row.tools} hotends`]),
+      ], state.machine, 'Prebuilt open-source and kit machines from data/machines.json, sized for the eight-hotend dock row. Voron 2.4 and Trident have a profile, so they also set the frame shape and Z count; the rest set the bed size and leave the shape to you. Choose No for a custom build.')}
       ${select('printer', 'Which kind of printer do you have?', familyOptions, state.printer)}
       <p class="hint">Flying gantry: the gantry moves up and down while the bed stays fixed (four Z motors, QGL). Fixed gantry, moving bed: the bed rises and falls (two, three or four Z motors, Z tilt). AWD uses four XY motors on either frame.</p>
       ${select('changer', 'Add the YUDX toolchanger?', [
         ['none', 'No — one toolhead'],
-        ['yudx', 'Yes — eight hotends on one extruder'],
+        ['yudx', 'Yes — the YUDX hotend changer'],
       ], state.changer, changerOn()
-        ? 'The package CNCTrix/yudx-klipper writes the carriage board, the eight hotends, the probe and the docks. This generator writes the machine side and one include line, so the toolhead questions are skipped.'
-        : 'Choose the YUDX 8-tool changer when the carriage, the docks and the eight hotends come from the YUDX package.')}
+        ? `The package CNCTrix/yudx-klipper writes the carriage board, the hotends, the probe and the docks. ${dockCapacityText()}`
+        : 'Choose the YUDX changer when the carriage, the docks and the hotends come from the YUDX package. The count depends on the bed size: 280 mm of X travel holds eight.')}
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
       <h3>X, Y and Z motors</h3>
@@ -835,6 +871,16 @@ function renderMachine() {
       ${state.advanced ? advanced : '<p class="hint">Need custom travel limits? Turn on Advanced mode above.</p>'}
     </div>`;
   bind('printer', 'printer');
+  bind('machine', 'machine', () => {
+    const record = machineRecord(state.machine);
+    if (!record) return;
+    state.bed = String(record.build_volume_mm.x);
+    const profile = record.profile;
+    if (!profile) return;
+    const match = printerChoices().find((choice) => choice.printer === profile.printer
+      && choice.drive === 'ab' && choice.z === profile.z_motors);
+    if (match) state.printer = match.id;
+  });
   bind('changer', 'changer', () => {
     if (changerOn()) {
       state.toolhead = 'none';
@@ -1169,6 +1215,9 @@ function renderReview() {
     : [state.z_positions, state.level_points];
   const rows = Object.entries({
     'Printer': printerChoice(state.printer).label,
+    ...(machineRecord(state.machine) ? {
+      'Prebuilt printer': `${machineRecord(state.machine).maker} ${machineRecord(state.machine).model}`,
+    } : {}),
     'XY drive': printerChoice(state.printer).drive === 'awd'
       ? `AWD — ${awdLabel(currentBoard())}` : 'AB motors',
     'Bed': state.bed,
@@ -1199,7 +1248,11 @@ function renderReview() {
     'Mains': ((data.mains || []).find((m) => m.id === state.mains) || {}).label
       || `${state.mains}`,
     'Mainboard': [state.board, state.variant, state.firmware].filter(Boolean).join(' / '),
-    ...(changerOn() ? { 'Toolchanger': 'YUDX 8-tool changer — machine side only' } : {
+    ...(changerOn() ? {
+      'Toolchanger': 'YUDX 8-tool changer — machine side only',
+      'Hotends': `${DOCK_TOOLS} (${DOCK_ROW_MM} mm row`
+        + `${dockFits() === false ? ', bed too narrow' : ''})`,
+    } : {
       'Toolhead wiring': state.toolhead === 'none' ? 'Traditional cable bundle' : state.toolhead,
       'Connection': state.toolhead === 'none' ? 'n/a' : state.connection,
       ...(state.can_adapter ? { 'CAN adapter': state.can_adapter } : {}),
@@ -1258,6 +1311,7 @@ function buildArgs() {
     '--out', `out/${safeName}`,
   ];
   const add = (flag, value) => { if (value !== '' && value !== null && value !== undefined) args.push(flag, String(value)); };
+  if (machineRecord(state.machine)) args.push('--machine', state.machine);
   if (changerOn()) args.push('--changer', 'yudx');
   add('--build-x', state.build_x);
   add('--build-y', state.build_y);
@@ -1380,7 +1434,7 @@ async function generate() {
         pyodide.FS.writeFile(`/generator/corexycfg/${name}`, encode(code[name]));
       }
       const dataFiles = {
-        printers: 'printers', changer: 'changer',
+        printers: 'printers', changer: 'changer', machines: 'machines',
         motionMotors: 'motion_motors', boards: 'boards', toolheads: 'toolheads',
         canAdapters: 'can_adapters',
         designs: 'toolhead_designs', components: 'toolhead_components', probes: 'probes',

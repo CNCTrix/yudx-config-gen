@@ -731,7 +731,26 @@
       "carriage",
       "tool"
     ],
-    "answer": "Choose Yes when the carriage, the eight hotends, the probe and the docks come from the YUDX package, CNCTrix/yudx-klipper. This generator then writes the machine side and one include line, [include toolchanger/*.cfg], and skips the toolhead board, the mechanical toolhead and the probe, because the package owns them. Copy that repository's toolchanger/ folder next to printer.cfg. The eight docks at 40 mm pitch need at least 280 mm of X travel. Choose No for the single-toolhead config with every toolhead question.",
+    "answer": "Choose Yes when the carriage, the hotends, the probe and the docks come from the YUDX package, CNCTrix/yudx-klipper. This generator then writes the machine side and one include line, [include toolchanger/*.cfg], and skips the toolhead board, the mechanical toolhead and the probe, because the package owns them. Copy that repository's toolchanger/ folder next to printer.cfg. The changer has eight hotends, and the docks sit 40 mm apart, so the row needs 280 mm of X travel. Choose No for the single-toolhead config with every toolhead question.",
     "link": "https://github.com/CNCTrix/yudx-config-gen/blob/main/docs/FIELD_GUIDE.md#toolchanger"
+  },
+  {
+    "id": "hotend_count",
+    "title": "The eight hotends and where to get them",
+    "keywords": [
+      "hotends",
+      "count",
+      "many",
+      "docks",
+      "row",
+      "pitch",
+      "kit",
+      "altexpress",
+      "aliexpress",
+      "bom",
+      "eight"
+    ],
+    "answer": "The changer holds eight hotends, the count it is sold with, and the package CNCTrix/yudx-klipper ships eight tool files. Eight docks sit 40 mm apart, so the row needs (8 - 1) * 40 = 280 mm of X travel. The form says whether the size you enter fits the row, and a build area below 280 mm gets a warning; a wider frame does not add a ninth hotend. The parts come two ways. The all-inclusive YUDX kit is sold on AliExpress, or you can self-build from the bill of materials in dumplinglab/YUDX-tool-changer. This generator writes the machine side, not either list.",
+    "link": "https://github.com/CNCTrix/yudx-config-gen/blob/main/docs/FIELD_GUIDE.md#the-eight-hotends"
   }
 ]

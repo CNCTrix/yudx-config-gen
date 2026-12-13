@@ -225,6 +225,21 @@ test('the YUDX toolchanger skips the toolhead and probe questions', async ({ pag
   await expect(page.locator('.review')).not.toContainText('Toolhead design');
 });
 
+test('the form offers prebuilt printers and the eight-hotend row', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#wizard')).toBeVisible();
+  const options = await page.locator('#machine option').allTextContents();
+  expect(options.join(' ')).toContain('Voron 2.4');
+  expect(options.join(' ')).toContain('No — I design my own');
+  await page.selectOption('#machine', 'voron-24-350');
+  // The Voron 2.4 record carries a profile: shape and Z count follow.
+  await expect(page.locator('#printer')).toHaveValue('flying_gantry:ab:4');
+  await expect(page.locator('#bed')).toHaveValue('350');
+  await page.selectOption('#changer', 'yudx');
+  await expect(page.locator('#step')).toContainText('8 hotends');
+  await expect(page.locator('#step')).toContainText('280 mm of X travel');
+});
+
 test('the machine step no longer asks for a revision', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#wizard')).toBeVisible();
