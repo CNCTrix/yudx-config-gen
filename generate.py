@@ -297,15 +297,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="XY motors: ab (two) or awd (four, generic_cartesian kinematics)",
     )
     parser.add_argument(
-        "--kinematics",
-        choices=("corexy", "monolith"),
-        help=(
-            "gantry family (default: the printer's own). Klipper has no monolith "
-            "kinematics, so a Monolith gantry is written as corexy and the label "
-            "is recorded in manifest.json"
-        ),
-    )
-    parser.add_argument(
         "--changer",
         choices=("none", "yudx"),
         help=(
@@ -528,7 +519,6 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
             "bed_mm": selection.bed,
             "z_motors": selection.z_motors,
             "xy_drive": selection.xy_drive,
-            "kinematics": selection.kinematics,
             "changer": (
                 {
                     "id": selection.changer["id"],
@@ -677,7 +667,6 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         args.bed_soak,
         z_motors=args.z_motors,
         xy_drive=args.xy_drive,
-        kinematics=args.kinematics,
         changer=args.changer,
         heater_board=args.heater_board,
         carriage=args.carriage,
@@ -953,7 +942,6 @@ def selection_from_manifest(
         frame_margin=(
             frame_margin if frame_margin is not None else frame.get("margin")
         ),
-        kinematics=selection.get("kinematics"),
         changer=(selection.get("changer") or {}).get("id"),
         heater_board=(selection.get("changer") or {}).get("heater_board"),
         carriage=(selection.get("changer") or {}).get("carriage"),
@@ -1051,7 +1039,6 @@ SELECTION_FLAGS = (
     ("bed_soak", "--bed-soak"),
     ("z_motors", "--z-motors"),
     ("xy_drive", "--xy-drive"),
-    ("kinematics", "--kinematics"),
     ("changer", "--changer"),
     ("heater_board", "--heater-board"),
     ("carriage", "--carriage"),

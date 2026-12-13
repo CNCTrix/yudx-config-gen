@@ -512,12 +512,6 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             "# For CAN variants replace serial with canbus_uuid.",
             "restart_method: command",
         ])
-    if sel.kinematics != "corexy":
-        out.extend([
-            "",
-            f"# {sel.kinematics.capitalize()} gantry: Klipper moves it as corexy, "
-            "so that is what it says below.",
-        ])
     out.extend([
         "",
         "[printer]",

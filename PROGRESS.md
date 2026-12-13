@@ -20,11 +20,6 @@ exact next step. No hardware has been tested here; never say it has.
   knowledge file, the live-site workflow, the add-hardware skill, the source
   checker and the generated-file header. The source name stays only where it is
   provenance: the credit in `README.md`, line 10 here, and `AGENTS.md`.
-- 2026-12-13: Monolith as a gantry family. `--kinematics corexy|monolith`,
-  default the printer's own. Klipper has no `monolith` value, so the config
-  says `kinematics: corexy` with a comment, and `manifest.json` records the
-  family. Four XY motors stay `generic_cartesian`. `tests/test_kinematics.py`
-  holds 6 tests.
 - 2026-12-13: the changer hardware layer, first step. `--changer yudx` with
   `--heater-board hydra|micro4`, `--carriage tool-lite|direct` and `--tools 1..8`.
   It writes the rear board MCUs, `[extruder]` and `[extruder1]`..`[extruder7]`
@@ -39,9 +34,7 @@ exact next step. No hardware has been tested here; never say it has.
 
 ## Not verified
 
-- Nothing has been run on hardware. No Monolith printer entry exists in
-  `data/printers.json`: the family is a label a user passes, so no geometry is
-  claimed for a Monolith machine.
+- Nothing has been run on hardware.
 
 ## What it does today
 
@@ -56,7 +49,6 @@ exact next step. No hardware has been tested here; never say it has.
 
 | Area | Change |
 |---|---|
-| Kinematics | Monolith joins CoreXY |
 | Shapes | flying gantry AB or AWD; fixed gantry with a rising bed and 2, 3 or 4 Z motors |
 | Toolhead | the single-toolhead choices go: one shared extruder, eight hotends |
 | Heater board | Pulsar3D Hydra, or four Mellow Fly Micro 4 with two hotends each |
@@ -80,6 +72,6 @@ The dock row: dock mount, T0 dock centre, pitch, height, the fit check against
 the build area, and the `_TOOLHEAD_CFG` values the changer macros read. Then the
 macro files themselves, pinned to a `CNCTrix/yudx-klipper` version.
 
-Not done: no dock row, no dock LEDs, no macro files, no adapter, no Monolith
-catalog entry. The README still describes the source repository's single-toolhead
-generator below its opening note.
+Not done: no dock row, no dock LEDs, no macro files, no adapter. The README still
+describes the source repository's single-toolhead generator below its opening
+note.

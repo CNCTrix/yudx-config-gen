@@ -56,7 +56,6 @@ RESOLVE_FLAGS = {
     "build_x": "--build-x",
     "build_y": "--build-y",
     "build_z": "--build-z",
-    "kinematics": "--kinematics",
     "changer": "--changer",
     "heater_board": "--heater-board",
     "carriage": "--carriage",

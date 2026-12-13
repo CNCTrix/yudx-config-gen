@@ -34,8 +34,6 @@ plus an optional separate file of essential start macros. You do not need to und
 ## What it supports
 
 - Two printer layouts: flying gantry with fixed bed, or fixed gantry with rising bed
-- Two gantry families, `corexy` and `monolith`, both written as `kinematics: corexy`
-  for Klipper, which has no `monolith` value
 - 250/300/350 mm bed presets or any custom size
 - Eighteen mainboards, twenty-four toolhead electronics boards, 46 mechanical toolhead designs
 - Eight probe types, including BLTouch, Beacon, Cartographer, no-probe and stall homing
@@ -428,19 +426,13 @@ this layer yet. The pins come from `data/changer.json`, copied from
 [`CNCTrix/yudx-klipper`](https://github.com/CNCTrix/yudx-klipper); none of them
 was measured on a machine here.
 
-### Printer types, gantry family and XY drive
+### Printer types and XY drive
 
 Step 1 has one dropdown covering every combination: flying gantry with AB motors
 (two XY drivers, 4 Z) or AWD (four XY motors, 4 Z), and a fixed gantry with a moving
 bed using 4, 3 or 2 Z motors, each in AB or AWD. The CLI equivalents are `--xy-drive ab|awd` and
 `--z-motors 2|3|4`; the choice is recorded in `manifest.json` as `xy_drive` and
 `z_motors`.
-
-The gantry family is `--kinematics corexy|monolith`, by default the family the
-chosen printer already has. Klipper has no `monolith` kinematics: a Monolith
-gantry moves as CoreXY, so `printer.cfg` says `kinematics: corexy` with a comment
-naming the family, and `manifest.json` records `kinematics: monolith`. With four
-XY motors the value is `generic_cartesian` whatever the family is.
 
 AWD renders `kinematics: generic_cartesian`, so it needs Klipper **v0.14.0 or newer**,
 the first release with generic Cartesian kinematics and `[lis3dh]`; that release is

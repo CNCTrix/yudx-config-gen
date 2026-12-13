@@ -374,12 +374,6 @@ def _gear_ratio(value: Any) -> str:
     return f"{float(match.group(1)):g}:{float(match.group(2)):g}"
 
 
-# The gantry families this generator offers. Klipper has no `monolith`
-# kinematics: a Monolith gantry moves as CoreXY, so the label is recorded in the
-# manifest and the config still says `corexy`.
-KINEMATICS = {"corexy": "corexy", "monolith": "corexy"}
-
-
 @dataclass(frozen=True)
 class Selection:
     printer: dict[str, Any]
@@ -461,7 +455,6 @@ class Selection:
     frame_fit: dict[str, Any] | None = None
     z_motor_count: int | None = None
     xy_drive: str = "ab"
-    kinematics_label: str = ""
     changer: dict[str, Any] | None = None
     geometry_overrides: dict[str, list[str]] | None = None
     defaults_overrides: dict[str, str] | None = None
@@ -478,20 +471,15 @@ class Selection:
         return int(self.z_motor_count or self.printer["z_motors"])
 
     @property
-    def kinematics(self) -> str:
-        """The gantry family: `corexy` or `monolith`."""
-        return self.kinematics_label or self.printer.get("kinematics", "corexy")
-
-    @property
     def klipper_kinematics(self) -> str:
         """What `[printer] kinematics:` must say for this machine.
 
-        Four XY motors use Klipper's generic Cartesian kinematics whatever the
-        gantry family is, because the carriages hold the endstops there.
+        Four XY motors use Klipper's generic Cartesian kinematics, because the
+        carriages hold the endstops there.
         """
         if self.xy_drive != "ab":
             return "generic_cartesian"
-        return KINEMATICS.get(self.kinematics, self.kinematics)
+        return self.printer.get("kinematics", "corexy")
 
     @property
     def wiring(self) -> str:
@@ -718,7 +706,6 @@ class Catalog:
         frame_chamber_items: list[str] | None = None,
         frame_extrusion_width: str | None = None,
         frame_margin: str | None = None,
-        kinematics: str | None = None,
         changer: str | None = None,
         heater_board: str | None = None,
         carriage: str | None = None,
@@ -733,18 +720,6 @@ class Catalog:
                 details={"printer": printer_id},
             )
         printer = self.printers[printer_id]
-
-        resolved_kinematics = (
-            kinematics or printer.get("kinematics") or "corexy"
-        ).strip().lower()
-        if resolved_kinematics not in KINEMATICS:
-            raise ConfigError(
-                f"unknown kinematics {resolved_kinematics!r}; choose from "
-                f"{', '.join(KINEMATICS)}",
-                reason="kinematics",
-                field="printer",
-                details={"kinematics": resolved_kinematics, "allowed": list(KINEMATICS)},
-            )
 
         changer_cfg = None
         wanted_changer = (changer or "none").strip().lower()
@@ -1856,7 +1831,6 @@ class Catalog:
             geometry=geometry,
             z_motor_count=requested_z,
             xy_drive=resolved_drive,
-            kinematics_label=resolved_kinematics,
             changer=changer_cfg,
             board=board,
             variant=variant,
