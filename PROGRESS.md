@@ -146,9 +146,10 @@ a single-Z kept record.
   each of the three questions and swaps it when the answer changes. README and
   FIELD_GUIDE link the page.
 
-- 2026-12-13: both CNCTrix repos are PUBLIC by user decision, so GitHub Pages works.
-  https://cnctrix.github.io/yudx-config-gen/ serves `docs/` from `main`; status `built`.
-  Actions runs again, so the pending `yudx-klipper` pushes get a real check.
+- 2026-12-13: the repos went public for an hour and came back PRIVATE (user preference).
+  Pages worked while public (https://cnctrix.github.io/yudx-config-gen/, status `built`) and
+  quotes the four ways; a private repo on this plan has no Pages and no free Actions minutes.
+  The account payment failure is the CI block. Local checks stand: 473 tests, form spec.
 
 ## Not verified
 
