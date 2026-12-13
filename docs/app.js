@@ -712,6 +712,22 @@ function field(id, label, control, hint) {
     '</div>';
 }
 
+// Each hardware answer has a page in CNCTrix/yudx-klipper that says how to
+// build it. The form shows the link under the question, so no answer is a
+// bare name.
+function optionPage(key) {
+  const lists = {
+    heater_board: data.heaterBoards || [],
+    carriage: data.carriages || [],
+    can_source: data.canSources || [],
+  };
+  const item = (lists[key] || []).find((entry) => entry.id === state[key]);
+  if (!item || !item.page) return '';
+  const label = item.page.replace('https://github.com/CNCTrix/', '');
+  return `<p class="hint" id="${key}_page">How to build this one: `
+    + `<a href="${escapeHtml(item.page)}" target="_blank" rel="noopener">${escapeHtml(label)}</a></p>`;
+}
+
 function select(id, label, options, value, hint) {
   const html = options.map(([v, text]) =>
     `<option value="${escapeHtml(v)}"${v === value ? ' selected' : ''}>${escapeHtml(text)}</option>`
@@ -865,8 +881,11 @@ function renderMachine() {
       <h3>Changer hardware</h3>
       <p class="hint">The package lists four ways to heat the eight hotends and two carriage choices. Pick the one you are building: the files in this bundle are the same, and the choice goes into printer.cfg and the manifest so you know which package page to follow.</p>
       ${select('heater_board', 'What heats the eight hotends?', (data.heaterBoards || []).map((item) => [item.id, item.name]), state.heater_board, (data.heaterBoards || []).find((item) => item.id === state.heater_board)?.note || '')}
+      ${optionPage('heater_board')}
       ${select('carriage', 'What sits on the carriage?', (data.carriages || []).map((item) => [item.id, item.name]), state.carriage, (data.carriages || []).find((item) => item.id === state.carriage)?.note || '')}
+      ${optionPage('carriage')}
       ${select('can_source', 'Where does the CAN bus come from?', (data.canSources || []).map((item) => [item.id, item.name]), state.can_source)}
+      ${optionPage('can_source')}
       ${select('bed', 'How big is the bed?', bedOptions, isPreset ? state.bed : 'custom')}
       ${isPreset ? '' : text('custom_bed_size', 'Bed size in mm', state.bed || '', 'Enter the length of one side.')}
       <h3>X, Y and Z motors</h3>
@@ -888,7 +907,10 @@ function renderMachine() {
       && choice.drive === 'ab' && choice.z === profile.z_motors);
     if (match) state.printer = match.id;
   });
-  ['heater_board', 'carriage', 'can_source'].forEach((key) => bind(key, key));
+  ['heater_board', 'carriage', 'can_source'].forEach((key) => bind(key, key, () => {
+    const line = $(`${key}_page`);
+    if (line) line.outerHTML = optionPage(key);
+  }));
   bind('changer', 'changer', () => {
     if (changerOn()) {
       state.toolhead = 'none';

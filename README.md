@@ -69,7 +69,8 @@ This generator writes the machine side only. The changer hardware is
 You choose those three on the command line (`--heater-board`, `--carriage`,
 `--can-source`) or in the form's "Changer hardware" questions. The bundle does
 not change with the answer; it records it in `printer.cfg` and `manifest.json`,
-with the package page to follow.
+with the package page to follow. Every answer and its page are listed in
+[The hardware layouts](docs/LAYOUTS.md).
 
 Copy that repository's `toolchanger/` folder next to `printer.cfg`. The machine
 side here matches it:

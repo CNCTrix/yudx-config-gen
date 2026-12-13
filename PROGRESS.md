@@ -139,6 +139,13 @@ a single-Z kept record.
   shows the answer in the review. Unknown ids are refused (`changer-heater_board`
   and the same for the other two). 473 tests and 106 form tests pass.
 
+- 2026-12-13: every hardware answer now carries its own page link, as the user
+  asked, instead of a name alone. New `docs/LAYOUTS.md` lists all ten answers
+  (four heater ways, two carriages, four CAN sources), each with its page in
+  `CNCTrix/yudx-klipper`. The form shows "How to build this one: <link>" under
+  each of the three questions and swaps it when the answer changes. README and
+  FIELD_GUIDE link the page.
+
 ## Not verified
 
 - Nothing has been run on hardware.

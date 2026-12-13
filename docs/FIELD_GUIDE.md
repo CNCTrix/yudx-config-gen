@@ -23,7 +23,9 @@ It does ask how the package's hardware is arranged, because the package lists fo
 | What sits on the carriage? | `--carriage` | `tool-lite` (default) or `direct` |
 | Where does the CAN bus come from? | `--can-source` | `mainboard` (default), `utoc`, `u2c`, `bridge` |
 
-The browser form asks the same three as "Changer hardware" in step 1.
+The browser form asks the same three as "Changer hardware" in step 1, with the
+link to each answer's page shown under the question. All ten answers, with their
+links, are in [The hardware layouts](LAYOUTS.md).
 
 ### The eight hotends
 

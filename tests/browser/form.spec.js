@@ -245,7 +245,11 @@ test('the form asks which of the four changer hardware ways you build', async ({
   await expect(page.locator('#heater_board option')).toHaveCount(4);
   await expect(page.locator('#carriage option')).toHaveCount(2);
   await expect(page.locator('#can_source option')).toHaveCount(4);
+  await expect(page.locator('#heater_board_page a'))
+    .toHaveAttribute('href', /wiring\/README\.md/);
   await page.locator('#heater_board').selectOption('tool-lite-x9');
+  await expect(page.locator('#heater_board_page a'))
+    .toHaveAttribute('href', /mellow-tool-lite-x9/);
   await page.locator('#carriage').selectOption('direct');
   await page.locator('#can_source').selectOption('bridge');
   await page.locator('#next').click();
