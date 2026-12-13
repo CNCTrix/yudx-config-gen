@@ -15,6 +15,13 @@ exact next step. No hardware has been tested here; never say it has.
 
 ## Done in this clone
 
+- 2026-12-13: the machine catalog is filtered (user: remove the profiles the
+design cannot use). `tools/import_catalog.py` now keeps only a CoreXY gantry with
+2, 3 or 4 Z motors, the two shapes this repository generates; `--all` imports
+everything again. `data/machines.json` went from 101 records to 5: Voron 2.4 350,
+Voron Trident 350, Sovol SV08 and the two Two Trees Sapphire Plus. The 90
+bed-slingers and the single-Z CoreXY machines are gone. The tests pin the 5 and
+add a case for a dropped record.
 - 2026-12-13: the repository's own name everywhere it describes itself: the
   Pages URL, the Actions and Codespaces links, `docs/HOST_SETUP.md`, the
   knowledge file, the live-site workflow, the add-hardware skill, the source

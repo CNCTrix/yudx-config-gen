@@ -34,13 +34,13 @@
             "type": "object",
             "properties": {
               "x": {
-                "type": "number"
+                "type": "integer"
               },
               "y": {
                 "type": "integer"
               },
               "z": {
-                "type": "number"
+                "type": "integer"
               }
             },
             "required": [

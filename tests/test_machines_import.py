@@ -88,7 +88,7 @@ class CommittedFileTests(unittest.TestCase):
 @skips_without_source
 class SourceAgreementTests(unittest.TestCase):
     def test_every_source_record_imports(self):
-        document = build_document(DEFAULT_CATALOG)
+        document = build_document(DEFAULT_CATALOG, keep_all=True)
         self.assertEqual(len(document["machines"]), len(source_records()))
 
     def test_counts_match_the_source(self):
@@ -99,9 +99,9 @@ class SourceAgreementTests(unittest.TestCase):
             by_status[machine["klipper_status"]] = by_status.get(machine["klipper_status"], 0) + 1
             by_kinematics[machine["kinematics"]] = by_kinematics.get(machine["kinematics"], 0) + 1
 
-        self.assertEqual(len(machines), 101)
-        self.assertEqual(by_status, {"stock-board-capable": 98, "open": 3})
-        self.assertEqual(by_kinematics, {"cartesian": 90, "corexy": 11})
+        self.assertEqual(len(machines), 5)
+        self.assertEqual(by_status, {"stock-board-capable": 2, "open": 3})
+        self.assertEqual(by_kinematics, {"corexy": 5})
 
     def test_the_committed_file_is_exactly_what_the_importer_produces(self):
         expected = render(build_document(DEFAULT_CATALOG))
@@ -178,6 +178,22 @@ class ImporterRuleTests(unittest.TestCase):
     def test_a_missing_catalog_directory_is_reported(self):
         with self.assertRaises(CatalogError):
             build_document(Path("definitely-not-a-catalog"))
+
+    def test_a_machine_a_changer_cannot_fit_is_dropped(self):
+        # A bed-slinger has no fixed frame for the dock row.
+        bed_slinger = self._record(id="bedslinger", kinematics="cartesian")
+        cantilever = self._record(id="cantilever", z_motors=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog = Path(tmp)
+            for record in (bed_slinger, cantilever, self._record()):
+                (catalog / f"{record['id']}.json").write_text(
+                    json.dumps(record), encoding="utf-8"
+                )
+            kept = build_document(catalog)
+            everything = build_document(catalog, keep_all=True)
+        self.assertEqual([m["id"] for m in kept["machines"]], ["test-machine"])
+        self.assertEqual(len(everything["machines"]), 3)
+        self.assertEqual(kept["description"], everything["description"])
 
 
 if __name__ == "__main__":

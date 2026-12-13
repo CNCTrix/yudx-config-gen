@@ -28,6 +28,15 @@ Per machine, this keeps only what the generator can act on or display:
 * ``provenance_method`` / ``provenance_sources`` -- flattened from the nested
   provenance object so the record stays one level deep.
 
+Relevance filter
+----------------
+The catalog carries 101 machines, and most of them cannot take a YUDX changer:
+a bed-slinger has no fixed frame to hang eight docks on. Only records the two
+templates here can express are imported -- a CoreXY gantry with 2, 3 or 4 Z
+motors. That is a mechanical limit, not a quality judgement: a cantilever bed on
+one Z motor cannot take the dock row or the four-point gantry level. ``--all``
+imports every record unchanged.
+
 Deliberate non-mapping: pin maps, board ids and per-revision labels are *not*
 turned into generator profiles. Doing so would claim these machines are
 template-equivalent to a flying-gantry or moving-bed Voron, which the catalog
@@ -53,13 +62,19 @@ DEFAULT_CATALOG = ROOT.parent / "klipper-machine-catalog" / "printers"
 SCHEMA_VERSION = 1
 DESCRIPTION = (
     "Prebuilt Klipper machines imported from the klipper-machine-catalog "
-    "records: maker, model, kinematics, motor counts, build volume, Klipper "
-    "status and provenance. Machine records are kept separate from the "
+    "records, limited to the ones a YUDX changer can fit: a CoreXY gantry with "
+    "2, 3 or 4 Z motors. Maker, model, kinematics, motor counts, build volume, "
+    "Klipper status and provenance. Machine records are kept separate from the "
     "parametric templates in printers.json: a template supplies motion defaults "
     "and 250/300/350 geometry for a kinematics family, while a machine names one "
     "vendor product. Pin maps and per-revision labels deliberately stay in the "
     "catalog; this file only reports whether a pin map exists."
 )
+
+# What the two templates here can express. A changer of eight hotends needs a
+# fixed CoreXY frame for the dock row and a bed on 2 to 4 motors.
+RELEVANT_KINEMATICS = {"corexy"}
+RELEVANT_Z_MOTORS = {2, 3, 4}
 
 SOURCE_FIELDS = (
     "id",
@@ -168,7 +183,15 @@ def machine_record(document: dict, source: Path) -> dict:
     }
 
 
-def build_document(catalog_dir: Path) -> dict:
+def is_relevant(record: dict) -> bool:
+    """True when a YUDX changer can be fitted to this machine's motion system."""
+    return (
+        record["kinematics"] in RELEVANT_KINEMATICS
+        and record["z_motors"] in RELEVANT_Z_MOTORS
+    )
+
+
+def build_document(catalog_dir: Path, keep_all: bool = False) -> dict:
     if not catalog_dir.is_dir():
         raise CatalogError(f"catalog directory not found: {catalog_dir}")
     files = sorted(catalog_dir.glob("*.json"))
@@ -193,6 +216,8 @@ def build_document(catalog_dir: Path) -> dict:
         seen[record["id"]] = path.name
         machines.append(record)
 
+    if not keep_all:
+        machines = [machine for machine in machines if is_relevant(machine)]
     machines.sort(key=lambda machine: machine["id"])
     return {
         "schema_version": SCHEMA_VERSION,
@@ -240,10 +265,16 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="do not write; exit 1 if the output file is stale",
     )
+    parser.add_argument(
+        "--all",
+        dest="keep_all",
+        action="store_true",
+        help="import every record, not only the machines a changer can fit",
+    )
     args = parser.parse_args(argv)
 
     try:
-        document = build_document(args.catalog)
+        document = build_document(args.catalog, keep_all=args.keep_all)
     except CatalogError as error:
         print(f"import failed: {error}", file=sys.stderr)
         return 2

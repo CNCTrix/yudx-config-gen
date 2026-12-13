@@ -173,7 +173,9 @@ Before anything is called ready, GitHub runs:
   Klipper's `ConfigFileReader`; `tools/corpus_check.py` classifies the five only
   Klipper merges (duplicate sections)
 - **Machine catalog** — `tools/import_catalog.py --check` fails when
-  `data/machines.json` drifts from the catalog repository
+  `data/machines.json` drifts from the catalog repository. The import keeps only
+  the machines a changer can fit: a CoreXY gantry with 2, 3 or 4 Z motors
+  (`--all` keeps every record)
 - **Browser tests** — the form served exactly like GitHub Pages, in desktop Chromium, iPhone/WebKit and Android/Pixel emulation
 - **Cross-platform tests** — Ubuntu, Ubuntu ARM, macOS and Windows
 - **Live smoke test** — checks every deployed file on the real Pages URL returns HTTP 200 after each deployment
