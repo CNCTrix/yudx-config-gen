@@ -456,6 +456,8 @@ class Selection:
     z_motor_count: int | None = None
     xy_drive: str = "ab"
     changer: dict[str, Any] | None = None
+    # The prebuilt record this bundle started from, when --machine named one.
+    machine_id: str | None = None
     geometry_overrides: dict[str, list[str]] | None = None
     defaults_overrides: dict[str, str] | None = None
 
@@ -723,6 +725,7 @@ class Catalog:
         frame_extrusion_width: str | None = None,
         frame_margin: str | None = None,
         changer: str | None = None,
+        machine: str | None = None,
     ) -> Selection:
         bed = str(bed)
         if printer_id not in self.printers:
@@ -1808,6 +1811,7 @@ class Catalog:
             z_motor_count=requested_z,
             xy_drive=resolved_drive,
             changer=changer_cfg,
+            machine_id=machine,
             board=board,
             variant=variant,
             firmware=firmware,

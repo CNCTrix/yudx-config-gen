@@ -57,6 +57,7 @@ RESOLVE_FLAGS = {
     "build_y": "--build-y",
     "build_z": "--build-z",
     "changer": "--changer",
+    "machine": "--machine",
     "starters": "--no-starters",
     "probe_id": "--probe",
     "probe_pin": "--probe-pin",
@@ -564,6 +565,19 @@ class ManifestVariableTests(unittest.TestCase):
                     getattr(selection, field.name),
                     f"{name}: {field.name} changed across the manifest",
                 )
+
+    def test_a_prebuilt_machine_survives_the_manifest(self):
+        import tempfile
+
+        selection = self.catalog.resolve(
+            "flying_gantry", "r2_d", "350", "mellow_flyboard_407zg", None, None,
+            machine="sovol-sv08",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = write_bundle(selection, Path(tmp), TODAY)
+            rebuilt = selection_from_manifest(self.catalog, manifest)
+        self.assertEqual(manifest["selection"]["machine_id"], "sovol-sv08")
+        self.assertEqual(rebuilt.machine_id, "sovol-sv08")
 
     def test_every_manifest_key_is_read_back(self):
         selector = (ROOT / "generate.py").read_text(encoding="utf-8")

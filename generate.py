@@ -518,6 +518,7 @@ def write_bundle(selection, out_dir: Path, generated_on: str) -> dict:
         "generated_on": generated_on,
         "selection": {
             "printer": selection.printer["id"],
+            "machine_id": selection.machine_id,
             "revision": selection.revision["id"],
             "bed_mm": selection.bed,
             "z_motors": selection.z_motors,
@@ -719,6 +720,7 @@ def resolve_args(catalog: Catalog, args: argparse.Namespace):
         z_motors=args.z_motors,
         xy_drive=args.xy_drive,
         changer=args.changer,
+        machine=args.machine,
         gantry_corners=args.gantry_corners,
         z_positions=args.z_positions,
         level_points=args.level_points,
@@ -991,6 +993,11 @@ def selection_from_manifest(
             frame_margin if frame_margin is not None else frame.get("margin")
         ),
         changer=(selection.get("changer") or {}).get("id"),
+        machine=(
+            selection.get("machine_id")
+            if isinstance(selection.get("machine_id"), str)
+            else None
+        ),
     )
 
 def matrix_selections(catalog: Catalog):
