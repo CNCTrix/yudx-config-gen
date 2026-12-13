@@ -59,8 +59,10 @@ right size works.
 This generator writes the machine side only. The changer hardware is
 [`CNCTrix/yudx-klipper`](https://github.com/CNCTrix/yudx-klipper):
 
-- the rear heater boards: one Pulsar3D Hydra, or four Mellow Fly Micro 4;
-- the carriage board: Mellow Fly Tool-Lite CAN;
+- the rear heater boards: your own heater outputs, one Pulsar3D Hydra, or four
+  Mellow Fly Micro 4 boards, two hotends each;
+- the carriage: a Mellow Fly Tool-Lite CAN, or the extruder wired direct with no
+  board;
 - eight hotends that share one extruder motor;
 - the dock fans, the Omron D2F-01 probe and the `T0`..`T7` macros.
 

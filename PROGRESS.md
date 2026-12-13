@@ -123,6 +123,11 @@ a single-Z kept record.
 - `python -m unittest discover -s tests -t tests` runs 448 tests, OK, 8 skipped.
   `python generate.py --list` prints the two printers and the board catalog.
 
+- 2026-12-13: the README listed only two rear board choices and only the
+  Tool-Lite. It now names the three the package documents - your own heater
+  outputs, one Hydra, four Micro 4 - and the carriage with or without a board.
+  This generator chooses none of them; it writes the machine side. Docs only.
+
 ## Not verified
 
 - Nothing has been run on hardware.
