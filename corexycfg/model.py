@@ -772,6 +772,7 @@ class Catalog:
                 "carriage": carriages[carriage_name],
                 "tools": count,
                 "probe": self.changer["probe"],
+                "extruder": self.changer["extruder"],
             }
         elif heater_board or carriage or tools:
             raise ConfigError(
@@ -1860,7 +1861,9 @@ class Catalog:
             build_overridden=build_overridden,
             build_warnings=build_warnings,
             compat_warnings=compat_warnings,
-            starters=starters,
+            # The changer package brings PRINT_START and PRINT_END; a second
+            # copy here would collide with it, so the starters stay out.
+            starters=starters and changer_cfg is None,
             probe=probe,
             probe_pin=resolved_probe_pin,
             probe_control_pin=resolved_control,

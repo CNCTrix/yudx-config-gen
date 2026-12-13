@@ -767,8 +767,6 @@ def render_printer_cfg(selection: Selection, generated_on: str | None = None) ->
             render_changer(
                 selection=sel,
                 changer=sel.changer,
-                defaults=defaults,
-                extruder_cfg=extruder_cfg,
                 hotend_cfg=hotend_cfg,
                 mainboard_pins=e_pins,
                 part_fan_pin=fan_pin,

@@ -7,6 +7,30 @@
     "description": {
       "type": "string"
     },
+    "extruder": {
+      "type": "object",
+      "properties": {
+        "rotation_distance": {
+          "type": "string"
+        },
+        "gear_ratio": {
+          "type": "string"
+        },
+        "microsteps": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "gear_ratio",
+        "microsteps",
+        "rotation_distance",
+        "source"
+      ],
+      "additionalProperties": false
+    },
     "probe": {
       "type": "object",
       "properties": {
@@ -229,6 +253,7 @@
   "required": [
     "carriages",
     "description",
+    "extruder",
     "heater_boards",
     "probe",
     "schema_version"

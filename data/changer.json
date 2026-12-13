@@ -1,6 +1,12 @@
 {
   "schema_version": 1,
   "description": "YUDX 8-tool changer hardware: the rear heater board set, the carriage board and the nozzle probe. Pin maps are copied from CNCTrix/yudx-klipper, where they were checked against the vendor pages; nothing here was measured on a machine.",
+  "extruder": {
+    "rotation_distance": "10.0",
+    "gear_ratio": "46:10, 21:24",
+    "microsteps": "32",
+    "source": "CNCTrix/yudx-klipper toolchanger/tool_0.cfg: the one shared extruder of the YUDX toolhead. Calibrate rotation_distance on the machine."
+  },
   "probe": {
     "id": "omron_d2f_01",
     "name": "Omron D2F-01",

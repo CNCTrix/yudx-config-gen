@@ -421,10 +421,24 @@ own hardware:
 - The Omron D2F-01 nozzle probe, written as `pin: ^toolhead:io22` with a pull-up
   and no inversion, because it is normally closed.
 
-Dock positions, nozzle offsets, dock LEDs and the macro files are not written by
-this layer yet. The pins come from `data/changer.json`, copied from
-[`CNCTrix/yudx-klipper`](https://github.com/CNCTrix/yudx-klipper); none of them
-was measured on a machine here.
+One shared extruder stepper lives on the toolhead. `[extruder]` holds its step,
+direction and enable pins and the YUDX gearing (10.0 mm, 46:10 and 21:24, 32
+microsteps). `[extruder1]`..`[extruder7]` hold only the heater and thermistor,
+because all eight tools use that one motor. `[save_variables]` is written too,
+and the bundle leaves out `PRINT_START` and `PRINT_END`, because the changer
+files supply them.
+
+These are the sections that `toolchanger/00_config.cfg` and
+`toolchanger/tool_0.cfg`..`tool_7.cfg` of
+[`CNCTrix/yudx-klipper`](https://github.com/CNCTrix/yudx-klipper) also define. A
+generated bundle replaces those files. Do not add them as well: 32 sections
+would be defined twice and Klipper would refuse to start. The `T0`..`T7` macros
+and their variables sit in those same tool files today, so the split still has
+to be made before a generated bundle can change tools.
+
+Dock positions, nozzle offsets and dock LEDs are not written by this layer yet.
+The pins come from `data/changer.json`, copied from the yudx repository; none of
+them was measured on a machine here.
 
 ### Printer types and XY drive
 

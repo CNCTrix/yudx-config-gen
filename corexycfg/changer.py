@@ -75,17 +75,20 @@ def _prefixed(mcu: str | None, pin: str) -> str:
     return f"{mcu}:{pin}"
 
 
-def _extruder_values(
-    defaults: Mapping[str, Any],
-    extruder_cfg: Mapping[str, Any],
-    hotend_cfg: Mapping[str, Any],
-    filament: str,
-) -> list[str]:
+def _motion_values(extruder: Mapping[str, Any]) -> list[str]:
+    """The one shared stepper's numbers, from the YUDX toolhead."""
     return [
-        f"microsteps: {defaults['microsteps']}",
-        "rotation_distance: "
-        f"{extruder_cfg.get('rotation_distance', defaults['extruder_rotation_distance'])}",
-        f"gear_ratio: {extruder_cfg.get('gear_ratio', defaults['extruder_gear_ratio'])}",
+        f"microsteps: {extruder['microsteps']}",
+        f"rotation_distance: {extruder['rotation_distance']}",
+        f"gear_ratio: {extruder['gear_ratio']}",
+    ]
+
+
+def _common_values(
+    hotend_cfg: Mapping[str, Any], filament: str
+) -> list[str]:
+    """What every tool states, stepper or not."""
+    return [
         f"nozzle_diameter: {hotend_cfg.get('nozzle_diameter', '0.400')}",
         f"filament_diameter: {float(filament):.3f}",
         "max_extrude_cross_section: 5.0",
@@ -97,8 +100,6 @@ def render_changer(
     *,
     selection: Any,
     changer: Mapping[str, Any],
-    defaults: Mapping[str, Any],
-    extruder_cfg: Mapping[str, Any],
     hotend_cfg: Mapping[str, Any],
     mainboard_pins: Mapping[str, Any],
     part_fan_pin: str | None,
@@ -125,6 +126,13 @@ def render_changer(
     ]
     out.extend(_mcu_blocks(board, tools))
 
+    out.extend([
+        "[save_variables]",
+        "filename: ~/printer_data/config/variables.cfg",
+        "# The changer macros keep current_tool_id and the dock row here.",
+        "",
+    ])
+
     if carriage_mcu:
         out.extend([
             f"[mcu {carriage_mcu}]",
@@ -144,7 +152,8 @@ def render_changer(
 
     thermistor = hotend_cfg.get("thermistor", THEMISTOR_PLACEHOLDER)
     max_temp = hotend_cfg.get("max_temp", "270")
-    shared = _extruder_values(defaults, extruder_cfg, hotend_cfg, selection.filament)
+    motion = _motion_values(changer["extruder"])
+    common = _common_values(hotend_cfg, selection.filament)
 
     for tool in range(tools):
         name = "extruder" if tool == 0 else f"extruder{tool}"
@@ -168,7 +177,9 @@ def render_changer(
                 ])
         else:
             out.append("# No step pins: this tool borrows the shared extruder stepper.")
-        out.extend(shared)
+        if tool == 0:
+            out.extend(motion)
+        out.extend(common)
         out.extend([
             f"heater_pin: {heater_mcu}:{pins['heater']}",
             f"sensor_type: {thermistor}",

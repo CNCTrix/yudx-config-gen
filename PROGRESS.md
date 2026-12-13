@@ -20,6 +20,18 @@ exact next step. No hardware has been tested here; never say it has.
   knowledge file, the live-site workflow, the add-hardware skill, the source
   checker and the generated-file header. The source name stays only where it is
   provenance: the credit in `README.md`, line 10 here, and `AGENTS.md`.
+- 2026-12-13: review against `yudx-klipper` after the user said the toolhead has
+  one extruder. Fixed: only `[extruder]` carries the step, direction, enable and
+  motion numbers now (`[extruder1..7]` are heaters and thermistors only, as in
+  `tool_1.cfg`), the shared extruder takes the YUDX numbers, `[save_variables]`
+  is written, and no starter macros are written because yudx supplies
+  `PRINT_START` and `PRINT_END`. `tests/test_yudx_contract.py` holds the rules.
+- 2026-12-13: measured overlap with the package: 32 sections, all of
+  `00_config.cfg` plus `tool_0..7.cfg`, are written by both sides, so a bundle
+  must replace those files and never sit next to them. `check_conflicts.py`
+  reports them. A merged file with only `01_core`..`08_compat` has 121 sections
+  and no duplicate, but it has no `T0`..`T7` or `_VARS_Tn` macros: those are
+  inside the tool files, mixed with the hardware. That split is the open issue.
 - 2026-12-13: the changer hardware layer, first step. `--changer yudx` with
   `--heater-board hydra|micro4`, `--carriage tool-lite|direct` and `--tools 1..8`.
   It writes the rear board MCUs, `[extruder]` and `[extruder1]`..`[extruder7]`
