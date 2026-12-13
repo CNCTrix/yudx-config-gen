@@ -146,6 +146,10 @@ a single-Z kept record.
   each of the three questions and swaps it when the answer changes. README and
   FIELD_GUIDE link the page.
 
+- 2026-12-13: both CNCTrix repos are PUBLIC by user decision, so GitHub Pages works.
+  https://cnctrix.github.io/yudx-config-gen/ serves `docs/` from `main`; status `built`.
+  Actions runs again, so the pending `yudx-klipper` pushes get a real check.
+
 ## Not verified
 
 - Nothing has been run on hardware.
