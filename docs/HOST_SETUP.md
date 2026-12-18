@@ -90,9 +90,10 @@ See Klipper's [CANBUS guide](https://www.klipper3d.org/CANBUS.html).
 4. Verify there are exactly two 120-ohm terminating resistors on the bus
    (about 60 ohms measured between CANH and CANL with power off).
 
-If your mainboard is used as a USB-to-CAN bridge, it must be flashed in bridge mode;
-it then appears as a CAN node and uses `canbus_uuid` instead of `serial` in its own
-`[mcu]` section. If the mainboard has no native CAN, use a USB-to-CAN adapter.
+The Tool-Lite is the only CAN device in the package. It needs a CAN link to the
+host: the mainboard's own CAN port, or a USB-to-CAN adapter (BTT U2C or Mellow
+FLY-UTOC-1). No board runs bridge firmware, and every heater board is a USB
+device. If the host has no CAN link, wire the carriage direct instead.
 
 ## 5. Fill the remaining config placeholders
 
@@ -132,15 +133,17 @@ Uncomment and fill the generated `[input_shaper]` values once measured.
 
 ## 8. Slicer setup
 
-The generated `PRINT_START` macro (in `essential_macros.cfg`) expects `BED` and `EXTRUDER` parameters. In
-OrcaSlicer/PrusaSlicer/SuperSlicer, set the start G-code to something like:
+The package's `START_PRINT` macro (also reachable as `PRINT_START`) expects
+`BED_TEMP`, `EXTRUDER_TEMP` and `INITIAL_TOOL` parameters. In OrcaSlicer, set the
+start G-code to something like:
 
 ```
-PRINT_START BED={bed_temperature} EXTRUDER={nozzle_temperature[0]}
+START_PRINT BED_TEMP={bed_temperature_initial_layer} INITIAL_TOOL={initial_extruder} EXTRUDER_TEMP={first_layer_temperature[initial_extruder]}
 ```
 
-Adjust names to your slicer's variable syntax. Add your purge line to the macro
-or the slicer start script. Set `PRINT_END` as the slicer's end G-code.
+Adjust names to your slicer's variable syntax. The package's `docs/printing.md`
+covers the post-processor `TOOLS_ORDER` line. Set `END_PRINT` (or `PRINT_END`)
+as the slicer's end G-code.
 
 ## 9. Troubleshooting
 
@@ -177,7 +180,7 @@ It prints one PASS/FAIL/SKIP line per stage and exits non-zero if anything
 failed. Scratch files, logs and the Klipper checkout stay in
 `/tmp/corexy-host-check`; nothing is written inside the checkout.
 
-## 9. Klipper version
+## 11. Klipper version
 
 This generator is verified against Klipper commit `e6c3e65` (2026-11-28), the
 commit CI builds its MCU dictionaries from. Boards whose reference config uses

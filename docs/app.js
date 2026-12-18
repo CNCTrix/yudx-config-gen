@@ -879,7 +879,7 @@ function renderMachine() {
       <p class="hint">Flying gantry: the gantry moves up and down while the bed stays fixed (four Z motors, QGL). Fixed gantry, moving bed: the bed rises and falls (two, three or four Z motors, Z tilt). AWD uses four XY motors on either frame.</p>
       <p class="hint">The YUDX package writes the carriage board, the eight hotends, the probe and the docks, so this form asks only about the machine. ${dockCapacityText()}</p>
       <h3>Changer hardware</h3>
-      <p class="hint">The package lists four ways to heat the eight hotends and two carriage choices. Pick the one you are building: the files in this bundle are the same, and the choice goes into printer.cfg and the manifest so you know which package page to follow.</p>
+      <p class="hint">The package lists three ways to heat the eight hotends and two carriage choices. Pick the one you are building: the files in this bundle are the same, and the choice goes into printer.cfg and the manifest so you know which package page to follow.</p>
       ${select('heater_board', 'What heats the eight hotends?', (data.heaterBoards || []).map((item) => [item.id, item.name]), state.heater_board, (data.heaterBoards || []).find((item) => item.id === state.heater_board)?.note || '')}
       ${optionPage('heater_board')}
       ${select('carriage', 'What sits on the carriage?', (data.carriages || []).map((item) => [item.id, item.name]), state.carriage, (data.carriages || []).find((item) => item.id === state.carriage)?.note || '')}

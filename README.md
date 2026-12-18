@@ -59,10 +59,10 @@ right size works.
 This generator writes the machine side only. The changer hardware is
 [`CNCTrix/yudx-klipper`](https://github.com/CNCTrix/yudx-klipper):
 
-- the rear heater boards: your own heater outputs, one Pulsar3D Hydra, four
-  Mellow Fly Micro 4 boards, or nine Tool-Lite CAN boards, one per hotend;
-- the carriage: a Mellow Fly Tool-Lite CAN, or the extruder wired direct with no
-  board;
+- the rear heater boards, all on USB: your own heater outputs, one Pulsar3D
+  Hydra, or four Mellow Fly Micro 4 boards;
+- the carriage: a Mellow Fly Tool-Lite CAN (the only CAN device), or the
+  extruder wired direct with no board;
 - eight hotends that share one extruder motor;
 - the dock fans, the Omron D2F-01 probe and the `T0`..`T7` macros.
 
@@ -87,8 +87,8 @@ electrical data. The electrical side is this project's work, and it has to be
 measured on the real machine.
 
 The parts come two ways: one ready-to-assemble, all-inclusive kit, or a
-self-build from the upstream bill of materials. Step 1 of the
-[tester page](https://github.com/CNCTrix/yudx-klipper/blob/main/docs/testers.md)
+self-build from the upstream bill of materials. The package's
+[Start here page](https://github.com/CNCTrix/yudx-klipper/blob/main/docs/getting-started.md)
 lists both. No price is given here, because prices change by region and seller.
 
 ## The toolhead side is the package's

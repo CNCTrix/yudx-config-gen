@@ -238,7 +238,7 @@ class ChangerChoiceTests(unittest.TestCase):
         self.assertEqual(sel.changer["can_source"]["id"], "mainboard")
 
     def test_every_heater_board_is_recorded_with_its_page(self):
-        for choice in ("hydra", "micro4", "tool-lite-x9", "own"):
+        for choice in ("hydra", "micro4", "own"):
             sel = self.resolve(heater_board=choice)
             self.assertEqual(sel.changer["heater_board"]["id"], choice)
             self.assertIn(
@@ -267,14 +267,14 @@ class ChangerChoiceTests(unittest.TestCase):
             out = Path(tmp) / "bundle"
             code = generate.main([
                 "--printer", "flying_gantry", "--bed", "350", "--board", BOARD,
-                "--heater-board", "tool-lite-x9", "--carriage", "direct",
-                "--can-source", "bridge", "--out", str(out),
+                "--heater-board", "micro4", "--carriage", "direct",
+                "--can-source", "u2c", "--out", str(out),
             ])
             self.assertEqual(code, 0)
             manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
             changer = manifest["selection"]["changer"]
-            self.assertEqual(changer["heater_board"], "tool-lite-x9")
+            self.assertEqual(changer["heater_board"], "micro4")
             self.assertEqual(changer["carriage"], "direct")
-            self.assertEqual(changer["can_source"], "bridge")
+            self.assertEqual(changer["can_source"], "u2c")
             config = (out / "printer.cfg").read_text(encoding="utf-8")
-            self.assertIn("board-sets/mellow-tool-lite-x9", config)
+            self.assertIn("board-sets/mellow-micro4-x4", config)

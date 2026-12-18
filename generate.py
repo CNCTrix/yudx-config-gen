@@ -318,8 +318,8 @@ def build_parser() -> argparse.ArgumentParser:
     # writing any of it.
     parser.add_argument(
         "--heater-board",
-        choices=("hydra", "micro4", "tool-lite-x9", "own"),
-        help="what heats the eight hotends: hydra (default), micro4, tool-lite-x9, own",
+        choices=("hydra", "micro4", "own"),
+        help="what heats the eight hotends: hydra (default), micro4, own",
     )
     parser.add_argument(
         "--carriage",
@@ -328,8 +328,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--can-source",
-        choices=("mainboard", "utoc", "u2c", "bridge"),
-        help="where the CAN bus comes from: mainboard (default), utoc, u2c, bridge",
+        choices=("mainboard", "utoc", "u2c"),
+        help="where the CAN bus comes from: mainboard (default), utoc, u2c",
     )
     parser.add_argument(
         "--z-motors",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "The YUDX changer package. Its MCUs, hotends on one shared extruder, dock fans, Omron probe and tool macros live in CNCTrix/yudx-klipper; this file records the package this generator includes, so the two never define the same section twice. Eight tool files ship today; a wider frame fits more docks, and the package's configure.py takes a lower --tools count when the row is shorter.",
+  "description": "The YUDX changer package. Its MCUs, hotends on one shared extruder, dock fans, Omron probe and tool macros live in CNCTrix/yudx-klipper; this file records the package this generator includes, so the two never define the same section twice. The changer has eight hotends at 40 mm dock pitch, and the package writes all eight tool files.",
   "changers": [
     {
       "id": "yudx",
@@ -9,27 +9,21 @@
       "url": "https://github.com/CNCTrix/yudx-klipper",
       "tools": 8,
       "dock_pitch_mm": 40,
-      "note": "Copy the toolchanger/ folder from that repository next to printer.cfg. It owns the rear heater boards, the carriage board, the hotends, the dock fans, the probe and the T0..T7 macros. Docks sit 40 mm apart, so N hotends span (N - 1) * 40 mm of X travel."
+      "note": "Copy the toolchanger/ folder from that repository next to printer.cfg. It owns the rear heater boards, the carriage board, the hotends, the dock fans, the probe and the T0..T7 macros. Every heater board is on USB; the Tool-Lite carriage board is the only CAN device. Eight docks at 40 mm pitch span 280 mm of X travel."
     }
   ],
   "heater_boards": [
     {
       "id": "hydra",
-      "name": "One Pulsar3D Hydra: 8 heaters on one board, CAN or USB",
-      "note": "One board to flash. Its eight heaters share a 5 A fuse (about 120 W), so the package staggers heat-ups.",
-      "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/wiring/README.md"
+      "name": "One Pulsar3D Hydra (USB): 8 heaters on one board",
+      "note": "One USB board to flash. Its eight heaters share a 5 A fuse (about 120 W), so the package staggers heat-ups.",
+      "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/board-sets/pulsar3d-hydra/README.md"
     },
     {
       "id": "micro4",
-      "name": "Four Mellow Fly Micro 4 boards: two hotends each",
-      "note": "One 5 A heater fuse per board, 24 V dock fans, two dock LEDs per board. Four boards to flash.",
+      "name": "Four Mellow Fly Micro 4 boards (USB): two hotends each",
+      "note": "One USB board per pair of hotends, one 7.5 A or 10 A heater fuse each. Four boards to flash; they need a USB hub.",
       "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/board-sets/mellow-micro4-x4/README.md"
-    },
-    {
-      "id": "tool-lite-x9",
-      "name": "Nine Mellow Fly Tool-Lite CAN boards: one per hotend",
-      "note": "One heater fuse and one CAN ID per hotend, three FLY-CANBUS expanders. No addressable LED output on this board.",
-      "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/board-sets/mellow-tool-lite-x9/README.md"
     },
     {
       "id": "own",
@@ -60,18 +54,13 @@
     },
     {
       "id": "utoc",
-      "name": "Mellow FLY-UTOC-1 (USB to CAN, and 24 V to the toolhead)",
+      "name": "Mellow FLY-UTOC-1 (USB to CAN, and 24 V to the Tool-Lite)",
       "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/wiring/README.md"
     },
     {
       "id": "u2c",
       "name": "BTT U2C (USB to CAN, no power distribution)",
       "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/wiring/README.md"
-    },
-    {
-      "id": "bridge",
-      "name": "One board on the USB-to-CAN bridge firmware",
-      "page": "https://github.com/CNCTrix/yudx-klipper/blob/main/board-sets/mellow-tool-lite-x9/README.md"
     }
   ]
 }

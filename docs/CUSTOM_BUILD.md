@@ -13,8 +13,8 @@ the Klipper machine config. You build the frame and fit the changer.
   Read the [assembly instruction](https://github.com/dumplinglab/YUDX-tool-changer/blob/main/YUDX%20Assembly%20Instruction.pdf)
   before you cut anything.
 - The changer parts as one ready-to-assemble, all-inclusive kit, or as a
-  self-build from that bill of materials. Step 1 of the
-  [tester page](https://github.com/CNCTrix/yudx-klipper/blob/main/docs/testers.md)
+  self-build from that bill of materials. The package's
+  [Start here page](https://github.com/CNCTrix/yudx-klipper/blob/main/docs/getting-started.md)
   lists both.
 
 The upstream repository is mechanical only. It has no wiring and no electrical
@@ -78,6 +78,6 @@ Nothing here has run on a machine. Check these on your build:
 - the thermistors, the heater power and the fuses;
 - the MCU serial or CAN UUID of each board.
 
-Start with the package's [tester page](https://github.com/CNCTrix/yudx-klipper/blob/main/docs/testers.md)
+Start with the package's [Start here page](https://github.com/CNCTrix/yudx-klipper/blob/main/docs/getting-started.md)
 for the build order, then [`HOST_SETUP.md`](HOST_SETUP.md) for the host,
 firmware and first start.
