@@ -150,6 +150,23 @@ a single-Z kept record.
   to restore later). Pages is enabled again from `main` / `docs`, so every hardware answer has a
   live site; Actions runs on free public minutes. Local checks stand: 473 tests, form spec.
 
+## 2026-12-18 aligned with yudx-klipper again
+
+- The GitHub repository `CNCTrix/yudx-config-gen` was missing (404 on 2026-12-18);
+  the local clone held every commit. The repository was re-created and `main` pushed.
+- Removed the retired nine Tool-Lite CAN heater layout (`tool-lite-x9`) and the
+  `bridge` CAN source. The package offers one Hydra (USB), four Micro 4 (USB) or
+  own outputs, and a Tool-Lite CAN on the carriage only. `--heater-board`,
+  `--can-source`, the form, `data/changer.json`, `docs/LAYOUTS.md`, `FIELD_GUIDE.md`,
+  the browser spec and the tests match it.
+- Replaced every `docs/testers.md` link (removed in yudx-klipper R208) with
+  `docs/getting-started.md` ("Start here").
+- `HOST_SETUP.md`: removed the bridge-firmware paragraph, uses the package's
+  `START_PRINT BED_TEMP=... EXTRUDER_TEMP=... INITIAL_TOOL=...` call instead of a
+  removed `essential_macros.cfg`, fixed the duplicate section number.
+- Checks: unit suite 473 tests OK (8 skipped); `tools/gen_schemas.py --check` and
+  `tools/build_compat.py --check` pass. Nothing ran on hardware.
+
 ## Not verified
 
 - Nothing has been run on hardware.
