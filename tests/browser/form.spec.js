@@ -246,7 +246,7 @@ test('the form asks which changer hardware way you build', async ({ page }) => {
   await expect(page.locator('#carriage option')).toHaveCount(2);
   await expect(page.locator('#can_source option')).toHaveCount(3);
   await expect(page.locator('#heater_board_page a'))
-    .toHaveAttribute('href', /wiring\/README\.md/);
+    .toHaveAttribute('href', /pulsar3d-hydra\/README\.md/);
   await page.locator('#heater_board').selectOption('micro4');
   await expect(page.locator('#heater_board_page a'))
     .toHaveAttribute('href', /mellow-micro4-x4/);
